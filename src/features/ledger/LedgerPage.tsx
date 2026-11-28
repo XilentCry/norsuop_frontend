@@ -550,7 +550,7 @@ export function LedgerPage({ ledger }: { ledger: Ledger }) {
           </Button>
 
           <Button
-            className="h-9 bg-primary text-primary-foreground hover:bg-primary/90"
+            className="h-9 bg-[#0062cc] text-white hover:bg-[#0055b3] dark:bg-[#0062cc] dark:text-white dark:hover:bg-[#0055b3]"
             onClick={() => setEmailModalOpen(true)}
           >
             <Mail className="mr-1.5 h-4 w-4" />
@@ -581,7 +581,7 @@ export function LedgerPage({ ledger }: { ledger: Ledger }) {
           </Button>
 
           <Button
-            className="bg-primary text-primary-foreground hover:bg-primary/90"
+            className="bg-[#0062cc] text-white hover:bg-[#0055b3] dark:bg-[#0062cc] dark:text-white dark:hover:bg-[#0055b3]"
             onClick={() => handleOpenCreateTransaction()}
           >
             <PlusCircle className="mr-1.5 h-4 w-4" />
@@ -775,7 +775,7 @@ export function LedgerPage({ ledger }: { ledger: Ledger }) {
               <Button
                 type="submit"
                 size="sm"
-                className="h-9 bg-primary text-primary-foreground hover:bg-primary/90"
+                className="h-9 bg-[#0062cc] text-white hover:bg-[#0055b3] dark:bg-[#0062cc] dark:text-white dark:hover:bg-[#0055b3]"
               >
                 <Search className="mr-1.5 h-4 w-4" /> Search
               </Button>

@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, useTransition, type SubmitEvent } from "react";
+import { useEffect, useState, useTransition, type SubmitEvent } from "react";
 import { Link } from "react-router";
 import { format, parseISO } from "date-fns";
 import { useCurrentUser } from "../auth/queries";
@@ -9,6 +9,7 @@ import {
   ArrowUpDown,
   CalendarIcon,
   Columns3,
+  Funnel,
   Pencil,
   RefreshCw,
   Search,
@@ -253,8 +254,9 @@ export function AssessmentIndex() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
   const [goToPage, setGoToPage] = useState("");
+  const [refreshCooldown, setRefreshCooldown] = useState(0);
   const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>(() => {
-    const defaults = { email: true, course: true, enrolledUnder: true, schoolYear: true, semester: true, submitted: true, status: true };
+    const defaults = { course: true, enrolledUnder: true, schoolYear: true, semester: true, submitted: true, status: true };
     if (typeof window === "undefined") return defaults;
     try { return { ...defaults, ...JSON.parse(window.localStorage.getItem("assessment-visible-columns") ?? "{}") }; } catch { return defaults; }
   });
@@ -269,6 +271,14 @@ export function AssessmentIndex() {
     queryFn: ({ signal }) => getAssessmentCourses(signal),
     staleTime: 300_000,
   });
+
+  useEffect(() => {
+    if (refreshCooldown <= 0) return;
+    const timer = window.setInterval(() => {
+      setRefreshCooldown((current) => Math.max(0, current - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [refreshCooldown]);
 
   if (query.isPending || coursesQuery.isPending) {
     return <AssessmentIndexSkeleton />;
@@ -348,19 +358,6 @@ export function AssessmentIndex() {
               Review, filter, and manage submitted assessment requests.
             </CardDescription>
           </div>
-          {/* <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => void query.refetch()}
-            disabled={query.isFetching}
-            className="gap-1.5"
-          >
-            <RefreshCw
-              className={query.isFetching ? "size-4 animate-spin" : "size-4"}
-            />
-            {query.isFetching ? "Reloading..." : "Reload"}
-          </Button> */}
         </CardHeader>
       </Card>
       <Card className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
@@ -381,7 +378,7 @@ export function AssessmentIndex() {
                   type="submit"
                   variant="outline"
                   size="icon"
-                  className="h-10 w-10 shrink-0 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground"
+                  className="h-10 w-10 shrink-0 rounded-xl bg-blue-600 text-white hover:bg-blue-700 hover:text-white dark:bg-blue-600 dark:text-white dark:hover:bg-blue-700 dark:hover:text-white"
                   aria-label="Search assessments"
                 >
                   <Search className="size-4" />
@@ -392,9 +389,32 @@ export function AssessmentIndex() {
                   size="icon"
                   onClick={resetFilters}
                   title="Reset table"
-                  className="h-10 w-10 shrink-0 rounded-xl"
+                  className="h-10 w-30 shrink-0 rounded-xl"
                 >
-                  <RefreshCw className="size-4" />
+                  <Funnel className="size-4" />
+                  <p className="pl-1">Clear filter</p>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    if (refreshCooldown > 0 || query.isFetching) return;
+                    setRefreshCooldown(5);
+                    void query.refetch();
+                  }}
+                  disabled={query.isFetching || refreshCooldown > 0}
+                  className="h-10 shrink-0 gap-1.5 rounded-xl px-3"
+                >
+                  <RefreshCw
+                    className={query.isFetching ? "size-4 animate-spin" : "size-4"}
+                  />
+                  <span>
+                    {query.isFetching
+                      ? "Refreshing..."
+                      : refreshCooldown > 0
+                        ? `Refresh (${refreshCooldown}s)`
+                        : "Refresh"}
+                  </span>
                 </Button>
                 <Popover>
                   <PopoverTrigger
@@ -416,8 +436,7 @@ export function AssessmentIndex() {
                     </p>
                     <div className="grid gap-1">
                       {Object.entries({
-                        email: "Email",
-                        course: "Course",
+                         course: "Course",
                         enrolledUnder: "Enrolled Under",
                         schoolYear: "SY Last Attended",
                         semester: "Semester",
@@ -541,9 +560,8 @@ export function AssessmentIndex() {
                       Reference No. {sortIcon("reference_number")}
                     </button>
                   </TableHead>
-                  <TableHead>Name</TableHead>
-                  {visibleColumns.email && <TableHead>Email</TableHead>}
-                  {visibleColumns.course && <TableHead>Course</TableHead>}
+                   <TableHead>Name</TableHead>
+                   {visibleColumns.course && <TableHead>Course</TableHead>}
                   {visibleColumns.enrolledUnder && (
                     <TableHead>Enrolled Under</TableHead>
                   )}
@@ -574,14 +592,16 @@ export function AssessmentIndex() {
                     <TableCell className="px-3! py-2! pl-4! font-medium text-primary">
                       {assessment.reference_number}
                     </TableCell>
-                    <TableCell className="py-2!">
-                      {fullName(assessment)}
-                    </TableCell>
-                    {visibleColumns.email && (
-                      <TableCell className="py-2!">
-                        {assessment.email}
-                      </TableCell>
-                    )}
+                     <TableCell className="py-2!">
+                       <div className="min-w-0">
+                         <p className="truncate font-semibold text-foreground">
+                           {fullName(assessment)}
+                         </p>
+                         <p className="truncate text-xs text-muted-foreground">
+                           {assessment.email}
+                         </p>
+                       </div>
+                     </TableCell>
                     {visibleColumns.course && (
                       <TableCell className="py-2! text-left">
                         <TooltipProvider>

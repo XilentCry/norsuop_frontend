@@ -245,7 +245,7 @@ export function CoursesPage() {
               </div>
             )}
             <div className="space-y-1.5">
-              <Label htmlFor="course_code">Course Code *</Label>
+              <Label htmlFor="course_code">Course Code <span className="text-destructive">*</span></Label>
               <Input
                 id="course_code"
                 value={formCourseCode}
@@ -255,7 +255,7 @@ export function CoursesPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="course_desc">Course Description *</Label>
+              <Label htmlFor="course_desc">Course Description <span className="text-destructive">*</span></Label>
               <Input
                 id="course_desc"
                 value={formCourseDesc}
@@ -265,7 +265,7 @@ export function CoursesPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="course_college">College *</Label>
+              <Label htmlFor="course_college">College <span className="text-destructive">*</span></Label>
               <select
                 id="course_college"
                 value={formCourseCollege}

@@ -1,14 +1,7 @@
 import { Link } from "react-router";
-import { Loader2 } from "lucide-react";
+import { CircleAlert, Loader2, LogIn, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { AuthMessageLayout } from "@/components/auth-message-layout";
 import { ApiError } from "../../api/client";
 import { useLogout } from "./mutations";
 import { useCurrentUser } from "./queries";
@@ -33,26 +26,12 @@ export function AuthBootstrap() {
 
   if (userQuery.isPending) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-blue-500 p-4">
-        <Dialog open>
-          <DialogContent
-            showCloseButton={false}
-            className="max-w-md border-0 bg-[#F8F9FA] text-slate-900 shadow-2xl"
-          >
-            <DialogHeader className="text-center sm:text-center">
-              <DialogTitle className="text-2xl font-bold text-blue-950">
-                Checking your session
-              </DialogTitle>
-              <DialogDescription className="text-base text-slate-700">
-                Please wait while we verify your account.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="flex justify-center py-2" aria-label="Loading">
-              <Loader2 className="size-8 animate-spin text-blue-700" />
-            </div>
-          </DialogContent>
-        </Dialog>
-      </main>
+      <AuthMessageLayout
+        icon={<Loader2 className="size-8 animate-spin" aria-hidden="true" />}
+        eyebrow="AUTHENTICATING"
+        title="Checking your session"
+        description="Please wait while we verify your account."
+      />
     );
   }
 
@@ -60,97 +39,64 @@ export function AuthBootstrap() {
     const error = userQuery.error;
     if (error instanceof ApiError && error.status === 401) {
       return (
-        <main className="flex min-h-screen items-center justify-center bg-blue-500 p-4">
-          <Dialog open>
-            <DialogContent
-              showCloseButton={false}
-              className="max-w-md border-0 bg-[#F8F9FA] text-slate-900 shadow-2xl"
-            >
-              <DialogHeader className="text-center sm:text-center">
-                <DialogTitle className="text-2xl font-bold text-blue-950">
-                  NORSU Order Payment System
-                </DialogTitle>
-                <DialogDescription className="text-base text-slate-700">
-                  Your session is not signed in.
-                </DialogDescription>
-              </DialogHeader>
-              <DialogFooter className="justify-center sm:justify-center">
-                <Button
-                  render={<Link to="/login" />}
-                  className="bg-blue-700 text-white hover:bg-blue-800"
-                >
-                  Sign in
-                </Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
-        </main>
+        <AuthMessageLayout
+          icon={<LogIn className="size-8" aria-hidden="true" />}
+          eyebrow="AUTHENTICATION REQUIRED"
+          title="NORSU Order Payment System"
+          description="Your session is not signed in."
+        >
+          <Button
+            render={<Link to="/login" />}
+            className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-semibold text-[#064b9b] shadow-lg hover:bg-blue-50"
+          >
+            <LogIn className="size-4" aria-hidden="true" />
+            Sign in
+          </Button>
+        </AuthMessageLayout>
       );
     }
 
     return (
-      <main className="flex min-h-screen items-center justify-center bg-blue-500 p-4">
-        <Dialog open>
-          <DialogContent
-            showCloseButton={false}
-            className="max-w-md border-0 bg-[#F8F9FA] text-slate-900 shadow-2xl"
-          >
-            <DialogHeader className="text-center sm:text-center">
-              <DialogTitle className="text-2xl font-bold text-blue-950">
-                Unable to connect
-              </DialogTitle>
-              <DialogDescription className="text-base text-slate-700">
-                {error instanceof Error
-                  ? error.message
-                  : "The API could not be reached."}
-              </DialogDescription>
-            </DialogHeader>
-            <DialogFooter className="justify-center sm:justify-center">
-              <Button
-                type="button"
-                onClick={() => void userQuery.refetch()}
-                className="bg-blue-700 text-white hover:bg-blue-800"
-              >
-                Try again
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </main>
+      <AuthMessageLayout
+        icon={<CircleAlert className="size-8" aria-hidden="true" />}
+        eyebrow="CONNECTION ERROR"
+        title="Unable to connect"
+        description={
+          error instanceof Error ? error.message : "The API could not be reached."
+        }
+      >
+        <Button
+          type="button"
+          onClick={() => void userQuery.refetch()}
+          className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-semibold text-[#064b9b] shadow-lg hover:bg-blue-50"
+        >
+          Try again
+        </Button>
+      </AuthMessageLayout>
     );
   }
 
   const user = userQuery.data.data;
   return (
-    <main className="flex min-h-screen items-center justify-center bg-blue-500 p-4">
-      <Dialog open>
-        <DialogContent
-          showCloseButton={false}
-          className="max-w-md border-0 bg-[#F8F9FA] text-slate-900 shadow-2xl"
+    <AuthMessageLayout
+      icon={<UserRound className="size-8" aria-hidden="true" />}
+      eyebrow="SESSION ACTIVE"
+      title={`Welcome, ${user.name}`}
+      description={`Signed in as ${roleLabel(user.role)}.`}
+    >
+      <div className="space-y-5">
+        <p className="text-sm leading-6 text-blue-100">
+          Feature screens will be migrated here incrementally.
+        </p>
+        <Button
+          type="button"
+          onClick={signOut}
+          disabled={logoutMutation.isPending}
+          className="inline-flex items-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-semibold text-[#064b9b] shadow-lg hover:bg-blue-50"
         >
-          <DialogHeader className="text-center sm:text-center">
-            <DialogTitle className="text-2xl font-bold text-blue-950">
-              Welcome, {user.name}
-            </DialogTitle>
-            <DialogDescription className="text-base text-slate-700">
-              Signed in as {roleLabel(user.role)}.
-            </DialogDescription>
-          </DialogHeader>
-          <p className="text-center text-sm text-slate-600">
-            Feature screens will be migrated here incrementally.
-          </p>
-          <DialogFooter className="justify-center sm:justify-center">
-            <Button
-              type="button"
-              onClick={signOut}
-              disabled={logoutMutation.isPending}
-              className="bg-blue-700 text-white hover:bg-blue-800"
-            >
-              {logoutMutation.isPending ? "Signing out…" : "Sign out"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </main>
+          {logoutMutation.isPending ? "Signing out…" : "Sign out"}
+        </Button>
+      </div>
+    </AuthMessageLayout>
   );
 }

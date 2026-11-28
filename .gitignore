@@ -35,20 +35,6 @@ blob-report/
 **/.agent/
 **/.agents/
 
-# AI assistant instruction files
-AGENTS.md
-Agents.md
-CLAUDE.md
-CODEX.md
-GEMINI.md
-.ai.md
-**/AGENTS.md
-**/Agents.md
-**/CLAUDE.md
-**/CODEX.md
-**/GEMINI.md
-**/.ai.md
-
 # Editor & OS files
 .vscode/*
 !.vscode/extensions.json

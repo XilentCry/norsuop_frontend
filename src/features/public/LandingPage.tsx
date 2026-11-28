@@ -481,13 +481,19 @@ function renderLandingContent(
                                 <span className="block">Our Future</span>
                             </p>
                         </div>
-                        <div className="space-y-1 sm:text-right">
-                            <p>
-                                Negros Oriental State University · Accounting
-                                Office
-                            </p>
-                            <p>Main Campus</p>
-                        </div>
+                         <div className="space-y-2 sm:text-right">
+                             <p>
+                                 Negros Oriental State University · Accounting
+                                 Office
+                             </p>
+                             <p>Main Campus</p>
+                             <Link
+                                 to="/privacy-policy"
+                                 className="inline-block rounded-md text-blue-100 underline underline-offset-4 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+                             >
+                                 Privacy Policy
+                             </Link>
+                         </div>
                     </div>
                 </footer>
             </div>

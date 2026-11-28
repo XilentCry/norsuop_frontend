@@ -185,7 +185,7 @@ export function PaymentOptionsPage() {
               </div>
             )}
             <div className="space-y-1.5">
-              <Label htmlFor="payment_desc">Payment Description *</Label>
+              <Label htmlFor="payment_desc">Payment Description <span className="text-destructive">*</span></Label>
               <Input
                 id="payment_desc"
                 value={formPaymentDesc}

@@ -1,9 +1,10 @@
 import { useState, useTransition, useMemo } from "react";
 import { Link } from "react-router";
-import { Inbox, FileText, Trash2, Eye, Mail } from "lucide-react";
+import { Inbox, FileText, Eye, Pencil, Trash2 } from "lucide-react";
 import { ApiError } from "../../api/client";
 import { useStaffRequests } from "./queries";
 import { useDeleteStaffRequest } from "./mutations";
+import { useCurrentUser } from "../auth/queries";
 import type { StaffFilters, StaffRequest } from "./api";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -87,6 +88,8 @@ export function StaffRequestsPage() {
   });
 
   const query = useStaffRequests(activeFilters);
+  const { data: authData } = useCurrentUser();
+  const isAdmin = authData?.data?.role === "admin";
 
   const deleteMutation = useDeleteStaffRequest();
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; ref: string } | null>(null);
@@ -292,7 +295,7 @@ export function StaffRequestsPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <RequestTable
         title="Staff Requests"
         description="Manage incoming orders of payment, student verifications, and accounting codes."
@@ -300,24 +303,46 @@ export function StaffRequestsPage() {
         columns={columns}
         resource={paginatedData}
         resourceKey="staff-requests"
-        renderActions={(req) => (
-          <>
-            <Link
-              to={`/staff/requests/${req.id}`}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-md bg-blue-600 text-white transition-colors hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 dark:text-neutral-950"
-            >
-              <Eye className="h-4 w-4" />
-            </Link>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-9 w-9 text-red-600 hover:bg-red-600/10 hover:text-red-600"
-              onClick={() => handleDeleteClick(req.id, req.reference_number)}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </>
-        )}
+        renderActions={(req) => {
+          const status = req.staff_input?.status ?? "unprocessed";
+          const isUnprocessed = status === "unprocessed";
+          return (
+            <>
+              <Link
+                to={`/staff/requests/${req.id}`}
+                className={
+                  isUnprocessed
+                    ? "inline-flex size-8 items-center justify-center rounded-lg bg-amber-500 text-white transition-colors hover:bg-amber-600"
+                    : "inline-flex size-8 items-center justify-center rounded-lg bg-blue-500 text-white transition-colors hover:bg-blue-600"
+                }
+                aria-label={
+                  isUnprocessed ? "Edit payment request" : "View payment request"
+                }
+                title={
+                  isUnprocessed ? "Edit payment request" : "View payment request"
+                }
+              >
+                {isUnprocessed ? (
+                  <Pencil className="size-4" />
+                ) : (
+                  <Eye className="size-4" />
+                )}
+              </Link>
+              {isAdmin && (
+                <Button
+                  variant="ghost"
+                  size="icon-xs"
+                  className="text-red-600 hover:bg-red-600/10 hover:text-red-600"
+                  onClick={() => handleDeleteClick(req.id, req.reference_number)}
+                  aria-label={`Delete ${req.reference_number}`}
+                  title={`Delete ${req.reference_number}`}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </Button>
+              )}
+            </>
+          );
+        }}
         emptyIcon={Inbox}
         emptyMessage={isFiltered ? "No order of payment requests matched your active filters. Try adjusting your search query or date range." : "There are currently no staff requests in the queue."}
         onPageChange={setPage}
@@ -348,7 +373,7 @@ export function StaffRequestsPage() {
         sortOptions={sortOptions}
         enableColumnSorting={true}
         highlightDuration={2000}
-        actionsWidth="90px"
+        actionsWidth="100px"
         sort={activeFilters.sort}
         direction={activeFilters.direction}
         onSortChange={handleSortChange}

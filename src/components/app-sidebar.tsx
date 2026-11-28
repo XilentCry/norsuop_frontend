@@ -274,7 +274,7 @@ export function AppSidebar() {
                     }
                   >
                     <item.icon className="mr-2 h-4 w-4 shrink-0" />
-                    <span className="text-[1rem]">{item.title}</span>
+                    <span className="text-base">{item.title}</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
@@ -303,7 +303,7 @@ export function AppSidebar() {
                   }
                 >
                   <item.icon className="mr-2 h-4 w-4 shrink-0" />
-                  <span className="text-[1rem]">{item.title}</span>
+                  <span className="text-base">{item.title}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             ))}
@@ -324,7 +324,7 @@ export function AppSidebar() {
                     }
                   >
                     <item.icon className="mr-2 h-4 w-4 shrink-0" />
-                    <span className="text-[1rem]">{item.title}</span>
+                    <span className="text-base">{item.title}</span>
                     <ChevronRight className="ml-auto h-4 w-4 text-white/65 transition-transform duration-200 group-data-open/collapsible:rotate-90 dark:text-sidebar-foreground/50" />
                   </CollapsibleTrigger>
                   <CollapsibleContent>

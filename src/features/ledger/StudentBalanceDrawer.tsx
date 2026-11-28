@@ -474,7 +474,7 @@ export function StudentBalanceDrawer({
             {onAddTransaction && studentId && (
               <Button
                 onClick={() => onAddTransaction(studentId, studentName)}
-                className="ml-auto flex-1 gap-2 bg-primary text-primary-foreground hover:bg-primary/90 sm:flex-none"
+                className="ml-auto flex-1 gap-2 bg-[#0062cc] text-white hover:bg-[#0055b3] dark:bg-[#0062cc] dark:text-white dark:hover:bg-[#0055b3] sm:flex-none"
               >
                 <PlusCircle className="h-4 w-4" />
                 Add payment
