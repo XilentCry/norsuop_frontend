@@ -10,6 +10,7 @@ import { AssessmentIndex } from "./features/assessments/AssessmentIndex";
 import { AssessmentEdit } from "./features/assessments/AssessmentEdit";
 import { AssessmentResultPage } from "./features/public/assessmentform/AssessmentResultPage";
 import { AssessmentSuccessPage } from "./features/public/assessmentform/AssessmentSuccessPage";
+import { PrivacyPolicyPage } from "./features/public/PrivacyPolicyPage";
 import { StaffDashboardPage } from "./features/staff/StaffDashboardPage";
 import { StaffRequestsPage } from "./features/staff/StaffRequestsPage";
 import { StaffRequestDetailPage } from "./features/staff/StaffRequestDetailPage";
@@ -36,6 +37,8 @@ import { AppShellLayout } from "./layouts/AppShellLayout";
 
 export const router = createBrowserRouter([
   { path: "/", element: <WelcomePage /> },
+  { path: "/privacy-policy", element: <PrivacyPolicyPage /> },
+  { path: "/privacy-policy/", element: <PrivacyPolicyPage /> },
   { path: "/login", element: <LoginForm /> },
   { path: "/opform", element: <OpFormPage /> },
   { path: "/public/opform", element: <Navigate to="/opform" replace /> },
