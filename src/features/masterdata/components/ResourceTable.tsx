@@ -215,7 +215,7 @@ export function ResourceTable<T extends { id: number }>({
             <Button
               type="button"
               onClick={onAdd}
-              className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-sm transition-colors hover:bg-primary/90"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#0062cc] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-[#0055b3] dark:bg-[#0062cc] dark:text-white dark:hover:bg-[#0055b3]"
             >
               <Plus className="h-4 w-4" />
               {addLabel}

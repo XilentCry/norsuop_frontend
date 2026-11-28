@@ -531,7 +531,7 @@ export function DataTable<T extends { id: number | string }>({
                         value={filterValues[filter.key] || ""}
                         onChange={(e) => onFilterChange?.(filter.key, e.target.value)}
                         aria-label={filter.label}
-                        className="h-full min-w-0 flex-1 border-0 bg-transparent px-3 text-sm text-foreground [color-scheme:light] outline-none dark:[color-scheme:dark]"
+                        className="h-full min-w-0 flex-1 border-0 bg-transparent px-3 text-sm text-foreground scheme-light outline-none dark:scheme-dark"
                       />
                     </div>
                   )}
@@ -548,7 +548,7 @@ export function DataTable<T extends { id: number | string }>({
 
               {/* Action buttons */}
               <div className="flex items-end gap-2 lg:col-span-2">
-                <Button type="submit" className="h-10 flex-1 gap-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 lg:flex-none">
+                <Button type="submit" className="h-10 flex-1 gap-2 rounded-lg bg-[#0062cc] text-white hover:bg-[#0055b3] dark:bg-[#0062cc] dark:text-white dark:hover:bg-[#0055b3] lg:flex-none">
                   <Filter className="h-4 w-4" />
                   <span>Filter</span>
                 </Button>

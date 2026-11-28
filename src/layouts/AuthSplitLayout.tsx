@@ -36,9 +36,9 @@ export function AuthSplitLayout({ children }: AuthSplitLayoutProps) {
           <img
             src="/norsu.png"
             alt="NORSU seal"
-            className="h-[52px] w-auto"
+            className="h-13 w-auto"
           />
-          <div className="h-[34px] w-0.5 bg-[#E5A93A]" />
+          <div className="h-8.5 w-0.5 bg-[#E5A93A]" />
           <span className="font-heading font-semibold tracking-[0.14em] text-white">
             NORSU FINANCE
           </span>
@@ -67,7 +67,7 @@ export function AuthSplitLayout({ children }: AuthSplitLayoutProps) {
           <ThemeToggle />
         </div>
 
-        <div className="w-full max-w-[410px]">{children}</div>
+        <div className="w-full max-w-102.5">{children}</div>
       </main>
     </div>
   );

@@ -364,7 +364,7 @@ export function PrintSelectPage({ ledger }: PrintSelectPageProps) {
                     </div>
                     <Button
                       onClick={handleOpenPdf}
-                      className="bg-primary text-primary-foreground hover:bg-primary/90"
+                      className="bg-[#0062cc] text-white hover:bg-[#0055b3] dark:bg-[#0062cc] dark:text-white dark:hover:bg-[#0055b3]"
                       size="sm"
                     >
                       <Printer className="mr-1.5 h-4 w-4" /> Print Statement
