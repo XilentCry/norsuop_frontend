@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { CardTitle } from "@/components/ui/card";
 import {
   Popover,
@@ -225,6 +225,7 @@ function StatusSelect({
 
 export default function RequestTable<T extends { id: number | string }>({
   title,
+  description,
   columns,
   resource,
   renderActions,
@@ -374,39 +375,42 @@ export default function RequestTable<T extends { id: number | string }>({
 
   return (
     <div className="min-h-screen w-full min-w-0 space-y-4 bg-page-background p-3 sm:p-6">
-      {(title || resource.total !== undefined || customToolbar) && (
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {title && (
-            <CardTitle className="bg-[#3399FF] bg-clip-text font-['Poppins'] text-3xl font-black tracking-tight text-transparent sm:text-4xl">
-              {title}
-            </CardTitle>
-          )}
+      {(title || description || resource.total !== undefined || customToolbar) && (
+        <CardHeader className="flex flex-wrap items-center justify-between gap-2 px-0 py-0">
+          <div>
+            {title && (
+              <CardTitle className="bg-[#3399FF] bg-clip-text font-['Poppins'] text-3xl font-black tracking-tight text-transparent sm:text-4xl">
+                {title}
+              </CardTitle>
+            )}
+            {description && <p className="mt-1 text-sm text-muted-foreground">{description}</p>}
+          </div>
           {customToolbar && <div className="flex items-center">{customToolbar}</div>}
-        </div>
+        </CardHeader>
       )}
 
       {/* ---- Filter bar: search + status + date range ---- */}
-      <Card className="min-w-0 overflow-x-auto border-border shadow-sm">
-        <CardContent className="p-5 sm:p-5">
-          <form onSubmit={onFilterSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12">
-              <div className="flex flex-col gap-1.5 lg:col-span-4">
+      <Card className="min-w-0 border-border shadow-sm">
+        <CardContent className="p-4 sm:p-5">
+          <form onSubmit={onFilterSubmit} className="min-w-0">
+            <div className="grid min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-12">
+              <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-3">
                 <label htmlFor="rt-search" className="text-xs font-medium text-muted-foreground">
                   Search
                 </label>
-                <div className="relative">
+                <div className="relative min-w-0">
                   <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                   <Input
                     id="rt-search"
                     placeholder={searchPlaceholder}
                     value={search}
                     onChange={(e) => onSearchChange(e.target.value)}
-                    className="h-10 rounded-lg pl-9"
+                    className="h-10 w-full min-w-0 rounded-lg pl-9"
                   />
                 </div>
               </div>
 
-              <div className="flex flex-col gap-1.5 lg:col-span-2">
+              <div className="flex min-w-0 flex-col gap-1.5 lg:col-span-2">
                 <label className="text-xs font-medium text-muted-foreground">Status</label>
                 <StatusSelect
                   value={status}
@@ -416,16 +420,16 @@ export default function RequestTable<T extends { id: number | string }>({
                 />
               </div>
 
-              <div className="flex flex-col gap-1.5 lg:col-span-4">
+              <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-3">
                 <label className="text-xs font-medium text-muted-foreground">Date Range</label>
-                <div className="flex h-10 items-center overflow-hidden rounded-lg border border-input bg-transparent focus-within:ring-2 focus-within:ring-ring/50">
+                <div className="flex h-10 min-w-0 items-center overflow-hidden rounded-lg border border-input bg-transparent focus-within:ring-2 focus-within:ring-ring/50">
                   <input
                     id="rt-date-from"
                     type="date"
                     value={dateFrom}
                     onChange={(e) => onDateFromChange(e.target.value)}
                     aria-label="Date from"
-                    className="h-full min-w-0 flex-1 border-0 bg-transparent px-3 text-sm text-foreground color-scheme:light outline-none dark:scheme:dark"
+                    className="h-full min-w-0 flex-1 border-0 bg-transparent px-2 text-sm text-foreground outline-none color-scheme:light dark:scheme:dark sm:px-3"
                   />
                   <span className="shrink-0 px-1 text-xs font-medium text-muted-foreground">to</span>
                   <input
@@ -434,46 +438,51 @@ export default function RequestTable<T extends { id: number | string }>({
                     value={dateTo}
                     onChange={(e) => onDateToChange(e.target.value)}
                     aria-label="Date to"
-                    className="h-full min-w-0 flex-1 border-0 bg-transparent px-3 text-sm text-foreground color-scheme:light outline-none dark:scheme:dark"
+                    className="h-full min-w-0 flex-1 border-0 bg-transparent px-2 text-sm text-foreground outline-none color-scheme:light dark:scheme:dark sm:px-3"
                   />
                 </div>
               </div>
 
-              <div className="flex items-end gap-2 lg:col-span-2">
-                <Button type="submit" className="h-10 flex-1 gap-2 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 lg:flex-none">
-                  <Filter className="h-4 w-4" />
-                  <span>Filter</span>
+              <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-4">
+                <span className="invisible block text-xs font-medium" aria-hidden="true">
+                  Actions
+                </span>
+                <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
+                  <Button type="submit" className="h-10 min-w-0 w-full gap-2 overflow-hidden rounded-lg bg-[#0062cc] text-white hover:bg-[#0055b3] dark:bg-[#0062cc] dark:text-white dark:hover:bg-[#0055b3]">
+                  <Filter className="h-4 w-4 shrink-0" />
+                  <span className="truncate">Filter</span>
                 </Button>
                 {onReload && (
                   <Button
                     type="button"
                     variant="outline"
-                    className="h-10 rounded-lg"
+                    className="h-10 min-w-0 w-full rounded-lg px-2 sm:px-3"
                     onClick={handleReload}
                     disabled={isReloading || reloadCountdown > 0}
                     title={reloadCountdown > 0 ? `Reload available in ${reloadCountdown}s` : "Reload table data (5s cooldown)"}
                   >
                     {isReloading ? (
                       <>
-                        <RefreshCw className="h-4 w-4 animate-spin" />
-                        <span>Reloading...</span>
+                        <RefreshCw className="h-4 w-4 shrink-0 animate-spin" />
+                        <span className="truncate">Reloading...</span>
                       </>
                     ) : reloadCountdown > 0 ? (
                       <>
-                        <RefreshCw className="h-4 w-4" />
-                        <span>Reload in {reloadCountdown}s</span>
+                        <RefreshCw className="h-4 w-4 shrink-0" />
+                        <span className="truncate">Reload in {reloadCountdown}s</span>
                       </>
                     ) : (
                       <>
-                        <RefreshCw className="h-4 w-4" />
+                        <RefreshCw className="h-4 w-4 shrink-0" />
                         <span>Reload</span>
                       </>
                     )}
                   </Button>
                 )}
-                <Button type="button" variant="outline" className="h-10 rounded-lg" onClick={onFilterReset}>
-                  Clear Filter
+                <Button type="button" variant="outline" className="h-10 min-w-0 w-full overflow-hidden rounded-lg px-2 sm:px-3" onClick={onFilterReset}>
+                  <span className="truncate">Clear Filter</span>
                 </Button>
+                </div>
               </div>
             </div>
           </form>
@@ -483,7 +492,7 @@ export default function RequestTable<T extends { id: number | string }>({
       {/* ---- Table ---- */}
       <Card className="min-w-0 gap-0 overflow-hidden border-border p-0 py-0 shadow-sm">
         <div className="relative h-0.5 w-full overflow-hidden bg-transparent">
-          {isNavigating && <div className="absolute inset-0 animate-[table-loading-bar_1s_ease_in_out_infinite] bg-primary" />}
+          {isNavigating && <div className="absolute inset-0 animate-[table-loading-bar_1s_ease-in-out_infinite] bg-primary" />}
         </div>
         <style>{`
           @keyframes table-loading-bar {
