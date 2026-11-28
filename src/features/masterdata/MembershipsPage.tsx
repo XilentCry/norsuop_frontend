@@ -206,7 +206,7 @@ export function MembershipsPage() {
               </div>
             )}
             <div className="space-y-1.5">
-              <Label htmlFor="member_code">Member Code *</Label>
+              <Label htmlFor="member_code">Member Code <span className="text-destructive">*</span></Label>
               <Input
                 id="member_code"
                 value={formMemberCode}
@@ -216,7 +216,7 @@ export function MembershipsPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="member_desc">Description *</Label>
+              <Label htmlFor="member_desc">Description <span className="text-destructive">*</span></Label>
               <Input
                 id="member_desc"
                 value={formMemberDesc}

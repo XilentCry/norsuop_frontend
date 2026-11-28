@@ -224,7 +224,7 @@ export function BankAccountsPage() {
               </div>
             )}
             <div className="space-y-1.5">
-              <Label htmlFor="account_name">Account Name *</Label>
+              <Label htmlFor="account_name">Account Name <span className="text-destructive">*</span></Label>
               <Input
                 id="account_name"
                 value={formAccountName}
@@ -234,7 +234,7 @@ export function BankAccountsPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="fund_cluster">Fund Cluster *</Label>
+              <Label htmlFor="fund_cluster">Fund Cluster <span className="text-destructive">*</span></Label>
               <Input
                 id="fund_cluster"
                 value={formFundCluster}
@@ -244,7 +244,7 @@ export function BankAccountsPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="bank_name">Bank Name *</Label>
+              <Label htmlFor="bank_name">Bank Name <span className="text-destructive">*</span></Label>
               <Input
                 id="bank_name"
                 value={formBankName}
@@ -254,7 +254,7 @@ export function BankAccountsPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="account_num">Account Number *</Label>
+              <Label htmlFor="account_num">Account Number <span className="text-destructive">*</span></Label>
               <Input
                 id="account_num"
                 value={formAccountNum}

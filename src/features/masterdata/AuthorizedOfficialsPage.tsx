@@ -283,7 +283,7 @@ export function AuthorizedOfficialsPage() {
               </div>
             )}
             <div className="space-y-1.5">
-              <Label htmlFor="official_name">Name *</Label>
+              <Label htmlFor="official_name">Name <span className="text-destructive">*</span></Label>
               <Input
                 id="official_name"
                 value={formName}
@@ -293,7 +293,7 @@ export function AuthorizedOfficialsPage() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="official_position">Position *</Label>
+              <Label htmlFor="official_position">Position <span className="text-destructive">*</span></Label>
               <Input
                 id="official_position"
                 value={formPosition}
