@@ -80,8 +80,8 @@ function SummaryCard({
 function Detail({ label, value }: { label: string; value?: string | null }) {
   return (
     <div className="flex min-h-16 items-center justify-between gap-4 border-b border-border/70 py-3 last:border-b-0">
-      <span className="text-sm font-semibold text-slate-700">{label}</span>
-      <p className="text-right text-base font-medium text-slate-900">
+       <span className="text-sm font-semibold text-blue-600 dark:text-blue-300">{label}</span>
+       <p className="text-right text-base font-medium text-foreground dark:text-white">
         {value || "—"}
       </p>
     </div>
@@ -430,12 +430,13 @@ export function AssessmentEdit() {
               >
                 <Mail /> Email Statement
               </Button>
-              <Button
-                onClick={printStatement}
-                disabled={!ledgerStudentKey || balanceQuery.isPending}
-              >
-                <Printer /> Print Statement
-              </Button>
+                <Button
+                  onClick={printStatement}
+                  disabled={!ledgerStudentKey || balanceQuery.isPending}
+                  className="bg-[#0062cc] text-white hover:bg-[#0055b3] dark:bg-[#0062cc] dark:text-white dark:hover:bg-[#0055b3]"
+                >
+                  <Printer /> Print Statement
+                </Button>
             </div>
           </CardHeader>
           {isChangingStudent && ledger && (
@@ -494,9 +495,9 @@ export function AssessmentEdit() {
                   </p>
                 ) : selectedLedgerStudentId && balanceQuery.data ? (
                   <>
-                    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
-                      <p className="font-semibold">{selectedStudentName}</p>
-                      <p className="text-sm">
+                    <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-blue-900 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-100">
+                      <p className="font-semibold text-blue-700 dark:text-blue-200">{selectedStudentName}</p>
+                      <p className="text-sm text-blue-700 dark:text-blue-100">
                         {records.length} transaction
                         {records.length === 1 ? "" : "s"} found for the
                         requested term.
