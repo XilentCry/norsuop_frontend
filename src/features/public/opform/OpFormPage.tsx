@@ -28,7 +28,7 @@ import {
 } from "../../../components/ui/combobox";
 import { Separator } from "../../../components/ui/separator";
 import type { SubmitEvent } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import AddCollegeOfficeModal from "../../../components/ui/AddCollegeOfficeModal";
 import {
   ClipboardList,
@@ -816,8 +816,18 @@ export function OpFormPage() {
                     </FileUpload.List>
                   )}
                 </FileUpload.Root>
-              </CardContent>
-              {mutation.isError && Object.keys(errors).length === 0 && (
+               </CardContent>
+               <div className="border-t border-slate-100 px-8 pt-5 text-sm leading-6 text-slate-600">
+                 By submitting this form, you acknowledge that your personal information will be collected and processed in accordance with the{" "}
+                 <Link
+                   to="/privacy-policy"
+                   className="font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900"
+                 >
+                   Privacy Policy
+                 </Link>
+                 .
+               </div>
+               {mutation.isError && Object.keys(errors).length === 0 && (
                 <p className="field-error form-error">
                   {mutation.error instanceof Error
                     ? mutation.error.message

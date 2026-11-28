@@ -1,7 +1,7 @@
 import { LightModeWrapper } from "@/components/ui/LightModeWrapper";
 import { useState, type SubmitEvent } from "react";
 import { Home, Mail, University, User } from "lucide-react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { ApiError } from "../../../api/client";
 import {
   getExpiringLocalStorage,
@@ -445,9 +445,20 @@ export function AssessmentPage() {
                     {mutation.error instanceof Error ? mutation.error.message : "Submission failed."}
                   </FieldError>
                 )}
-              </CardContent>
+               </CardContent>
 
-              <CardFooter className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 px-8 py-6 pt-4">
+               <div className="border-t border-slate-100 px-8 pt-5 text-sm leading-6 text-slate-600">
+                 By submitting this form, you acknowledge that your personal information will be collected and processed in accordance with the{" "}
+                 <Link
+                   to="/privacy-policy"
+                   className="font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900"
+                 >
+                   Privacy Policy
+                 </Link>
+                 .
+               </div>
+
+               <CardFooter className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 px-8 py-6 pt-4">
                 <Button
                   type="button"
                   variant="outline"
