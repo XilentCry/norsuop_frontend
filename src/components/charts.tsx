@@ -35,6 +35,16 @@ const PALETTE = [
   "#B3D9FF",
 ];
 const cardClass = "rounded-2xl border border-border bg-card shadow-sm";
+const chartTooltipStyle = {
+  contentStyle: {
+    backgroundColor: "#151d2a",
+    border: "1px solid #283548",
+    borderRadius: "0.5rem",
+    color: "#60a5fa",
+  },
+  labelStyle: { color: "#93c5fd", fontWeight: 600 },
+  itemStyle: { color: "#60a5fa" },
+};
 
 function ChartCard({
   title,
@@ -109,7 +119,7 @@ export function AreaChartCard({
                   axisLine={false}
                 />
                 <YAxis allowDecimals={false} />
-                <Tooltip />
+                <Tooltip {...chartTooltipStyle} />
                 <defs>
                   {series.map((s) => (
                     <linearGradient
@@ -183,7 +193,7 @@ export function LineChartCard({
               <CartesianGrid vertical={false} />
               <XAxis dataKey={xAxisKey} tickLine={false} axisLine={false} />
               <YAxis allowDecimals={false} />
-              <Tooltip />
+              <Tooltip {...chartTooltipStyle} />
               <Legend />
               {series.map((s, i) => (
                 <Line
@@ -232,7 +242,7 @@ export function BarChartCard({
               <CartesianGrid vertical={false} />
               <XAxis dataKey={xAxisKey} tickLine={false} axisLine={false} />
               <YAxis allowDecimals={false} />
-              <Tooltip />
+              <Tooltip {...chartTooltipStyle} />
               <Legend />
               {series.map((s, i) => (
                 <Bar
@@ -273,7 +283,7 @@ export function DonutChartCard({
           <div className="h-70 w-full">
             <ResponsiveContainer>
               <PieChart>
-                <Tooltip />
+                <Tooltip {...chartTooltipStyle} />
                 <Pie
                   data={data}
                   dataKey="value"
