@@ -33,6 +33,7 @@ import AddCollegeOfficeModal from "../../../components/ui/AddCollegeOfficeModal"
 import {
   ClipboardList,
   FileText,
+  Home,
   GraduationCap,
   Mail,
   Plus,
@@ -50,6 +51,14 @@ import { OpFormSkeleton } from "./OpFormSkeleton";
 
 const reqTypes = ["New Request", "Re-issue Request"] as const;
 type FormTab = "general" | "student";
+
+function RequiredMark() {
+  return (
+    <span className="ml-1 text-red-600" aria-hidden="true">
+      *
+    </span>
+  );
+}
 
 const SCHOOL_YEAR_OPTIONS = Array.from({ length: 27 }, (_, index) => {
   const now = new Date();
@@ -244,8 +253,8 @@ export function OpFormPage() {
                         htmlFor="input-field-email"
                         className="mb-2 font-medium text-slate-700"
                       >
-                        Email Address
-                      </FieldLabel>
+                         Email Address<RequiredMark />
+                       </FieldLabel>
                       <Input
                         className="h-12 rounded-xl border-border bg-white px-4 text-base shadow-sm transition-all duration-200 focus-visible:border-blue-500! focus-visible:ring-2! focus-visible:ring-blue-500/30!"
                         id="input-field-email"
@@ -264,8 +273,8 @@ export function OpFormPage() {
                         htmlFor="input-field-contact"
                         className="mb-2 font-medium text-slate-700"
                       >
-                        Contact Number
-                      </FieldLabel>
+                         Contact Number<RequiredMark />
+                       </FieldLabel>
                       <Input
                         className="h-12 rounded-xl border-border bg-white px-4 text-base shadow-sm transition-all duration-200 focus-visible:border-blue-500! focus-visible:ring-2! focus-visible:ring-blue-500/30!"
                         id="input-field-contact"
@@ -323,8 +332,8 @@ export function OpFormPage() {
                           htmlFor={`input-field-${key}`}
                           className="mb-2 font-medium text-slate-700"
                         >
-                          {label}
-                        </FieldLabel>
+                           {label}{key !== "middlename_or_project" && <RequiredMark />}
+                         </FieldLabel>
                         <Input
                           className="h-12 rounded-xl border-border bg-white px-4 text-base shadow-sm transition-all duration-200 focus-visible:border-blue-500! focus-visible:ring-2! focus-visible:ring-blue-500/30!"
                           id={`input-field-${key}`}
@@ -344,8 +353,8 @@ export function OpFormPage() {
                         htmlFor="combobox-office"
                         className="mb-2 font-medium text-slate-700"
                       >
-                        Office / College
-                      </FieldLabel>
+                         Office / College<RequiredMark />
+                       </FieldLabel>
                       <FieldDescription>
                         * N/A if not applicable
                       </FieldDescription>
@@ -406,8 +415,8 @@ export function OpFormPage() {
                         htmlFor="input-field-pos-des"
                         className="mb-2 font-medium text-slate-700"
                       >
-                        Position / Designation
-                      </FieldLabel>
+                         Position / Designation<RequiredMark />
+                       </FieldLabel>
                       <FieldDescription>
                         * N/A if not applicable
                       </FieldDescription>
@@ -431,8 +440,8 @@ export function OpFormPage() {
                       htmlFor="input-field-address"
                       className="mb-2 font-medium text-slate-700"
                     >
-                      Address
-                    </FieldLabel>
+                       Address<RequiredMark />
+                     </FieldLabel>
                     <Input
                       className="h-12 rounded-xl border-border bg-white px-4 text-base shadow-sm focus-visible:border-blue-500! focus-visible:ring-2! focus-visible:ring-blue-500/30!"
                       id="input-field-address"
@@ -459,8 +468,8 @@ export function OpFormPage() {
                           htmlFor="input-field-studentnum"
                           className="mb-2 font-medium text-slate-700"
                         >
-                          Student Number
-                        </FieldLabel>
+                           Student Number<RequiredMark />
+                         </FieldLabel>
                         <Input
                           className="h-12 rounded-xl border-border bg-white px-4 text-base shadow-sm focus-visible:border-blue-500! focus-visible:ring-2! focus-visible:ring-blue-500/30!"
                           id="input-field-studentnum"
@@ -480,8 +489,8 @@ export function OpFormPage() {
                           htmlFor="input-field-course"
                           className="mb-2 font-medium text-slate-700"
                         >
-                          Course
-                        </FieldLabel>
+                           Course<RequiredMark />
+                         </FieldLabel>
                         <Combobox
                           required
                           items={data.courses}
@@ -608,8 +617,8 @@ export function OpFormPage() {
                       htmlFor="input-field-amount"
                       className="mb-2 font-medium text-slate-700"
                     >
-                      Amount
-                    </FieldLabel>
+                       Amount<RequiredMark />
+                     </FieldLabel>
                     <div className="flex">
                       <div className="flex h-12 items-center justify-center rounded-l-md border border-r-0 border-blue-200 bg-blue-50 px-4 text-base font-semibold text-blue-700">
                         ₱
@@ -634,8 +643,8 @@ export function OpFormPage() {
                       htmlFor="input-field-reqtype"
                       className="mb-2 font-medium text-slate-700"
                     >
-                      Request Type
-                    </FieldLabel>
+                       Request Type<RequiredMark />
+                     </FieldLabel>
                     <Combobox
                       items={reqTypes}
                       value={values.request_type}
@@ -667,8 +676,8 @@ export function OpFormPage() {
                       htmlFor="input-field-memtype"
                       className="mb-2 font-medium text-slate-700"
                     >
-                      Membership Type
-                    </FieldLabel>
+                       Membership Type<RequiredMark />
+                     </FieldLabel>
                     <Combobox
                       items={data.memberships}
                       value={
@@ -714,8 +723,8 @@ export function OpFormPage() {
                       htmlFor="input-field-paydet"
                       className="mb-2 font-medium text-slate-700"
                     >
-                      Payment Details
-                    </FieldLabel>
+                       Payment Details<RequiredMark />
+                     </FieldLabel>
                     <Combobox
                       items={data.paymentOptions}
                       value={
@@ -816,6 +825,16 @@ export function OpFormPage() {
                 </p>
               )}
               <CardFooter className="flex flex-wrap justify-end gap-2 px-8 py-6 pt-2 mt-6!">
+                <Button
+                  variant="outline"
+                  type="button"
+                  disabled={mutation.isPending}
+                  className="mr-auto rounded-xl border-border hover:bg-slate-100 disabled:opacity-50"
+                  onClick={() => navigate("/")}
+                >
+                  <Home className="mr-2 h-4 w-4" />
+                  Back to Home
+                </Button>
                 <Button
                   variant="outline"
                   type="button"

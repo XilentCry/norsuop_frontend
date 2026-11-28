@@ -321,7 +321,7 @@ renderActions={(req) => (
         sortOptions={sortOptions}
         enableColumnSorting={true}
         highlightDuration={2000}
-        actionsWidth="110px"
+        actionsWidth="100px"
         sort={activeFilters.sort}
         direction={activeFilters.direction}
         onSortChange={handleSortChange}

@@ -1,6 +1,6 @@
 import { LightModeWrapper } from "@/components/ui/LightModeWrapper";
 import { useState, type SubmitEvent } from "react";
-import { Mail, University, User } from "lucide-react";
+import { Home, Mail, University, User } from "lucide-react";
 import { useNavigate } from "react-router";
 import { ApiError } from "../../../api/client";
 import {
@@ -48,6 +48,14 @@ const SCHOOL_YEAR_OPTIONS = Array.from({ length: 27 }, (_, index) => {
 
 const enlarge =
   "h-12 rounded-xl border-border bg-white px-4 text-base shadow-sm transition-all duration-200";
+
+function RequiredMark() {
+  return (
+    <span className="ml-1 text-red-600" aria-hidden="true">
+      *
+    </span>
+  );
+}
 
 const initialValues = {
   email: "",
@@ -161,9 +169,9 @@ export function AssessmentPage() {
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                       <Field>
-                        <FieldLabel htmlFor="input-field-email" className="mb-2 font-medium text-slate-700">
-                          Email Address
-                        </FieldLabel>
+                          <FieldLabel htmlFor="input-field-email" className="mb-2 font-medium text-slate-700">
+                            Email Address<RequiredMark />
+                          </FieldLabel>
                         <Input
                           className={`${enlarge} focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30`}
                           id="input-field-email"
@@ -179,8 +187,8 @@ export function AssessmentPage() {
                     <div className="space-y-2">
                       <Field>
                         <FieldLabel htmlFor="input-field-contact" className="mb-2 font-medium text-slate-700">
-                          Contact Number
-                        </FieldLabel>
+                           Contact Number<RequiredMark />
+                         </FieldLabel>
                         <Input
                           className={`${enlarge} focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30`}
                           id="input-field-contact"
@@ -226,8 +234,8 @@ export function AssessmentPage() {
                       <div className="space-y-2" key={key}>
                         <Field>
                           <FieldLabel htmlFor={`input-field-${key}`} className="mb-2 font-medium text-slate-700">
-                            {label}
-                          </FieldLabel>
+                             {label}{key !== "middle_name" && <RequiredMark />}
+                           </FieldLabel>
                           <Input
                             className={`${enlarge} focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30`}
                             id={`input-field-${key}`}
@@ -246,8 +254,8 @@ export function AssessmentPage() {
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-1 lg:grid-cols-2">
                     <Field>
                       <FieldLabel htmlFor="input-field-studentId" className="mb-2 font-medium text-slate-700">
-                        Student ID
-                      </FieldLabel>
+                         Student ID<RequiredMark />
+                       </FieldLabel>
                       <Input
                         className={`${enlarge} focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
                         id="input-field-studentId"
@@ -264,8 +272,8 @@ export function AssessmentPage() {
                     </Field>
                     <Field>
                       <FieldLabel htmlFor="input-field-courses" className="mb-2 font-medium text-slate-700">
-                        Course
-                      </FieldLabel>
+                         Course<RequiredMark />
+                       </FieldLabel>
                       <Combobox
                         required
                         items={courses}
@@ -298,8 +306,8 @@ export function AssessmentPage() {
                   <div className="space-y-4">
                     <Field>
                       <FieldLabel htmlFor="input-field-address" className="mb-2 font-medium text-slate-700">
-                        Address
-                      </FieldLabel>
+                         Address<RequiredMark />
+                       </FieldLabel>
                       <Input
                         className={`${enlarge} focus-visible:border-blue-500 focus-visible:ring-2 focus-visible:ring-blue-500/30`}
                         id="input-field-address"
@@ -321,8 +329,8 @@ export function AssessmentPage() {
                 </CardTitle>
 
                 <FieldLabel className="mb-2 text-lg font-medium text-primary">
-                  Enrolled Under:
-                </FieldLabel>
+                   Enrolled Under:<RequiredMark />
+                 </FieldLabel>
                 <RadioGroup
                   aria-label="Enrolled under"
                   value={values.enrolled_under}
@@ -378,8 +386,8 @@ export function AssessmentPage() {
                 {error("enrolled_under")}
 
                 <FieldLabel className="mb-2 text-lg font-medium text-primary">
-                  Semester:
-                </FieldLabel>
+                   Semester:<RequiredMark />
+                 </FieldLabel>
                 <RadioGroup
                   value={values.semester}
                   onValueChange={(value) => update("semester", value)}
@@ -409,8 +417,8 @@ export function AssessmentPage() {
                 {error("semester")}
 
                 <FieldLabel className="mb-2 text-lg font-medium text-primary">
-                  School-Year last attended | SY Request:
-                </FieldLabel>
+                   School-Year last attended | SY Request:<RequiredMark />
+                 </FieldLabel>
                 <Combobox
                   items={SCHOOL_YEAR_OPTIONS}
                   value={values.sy_last_attended}
@@ -439,7 +447,17 @@ export function AssessmentPage() {
                 )}
               </CardContent>
 
-              <CardFooter className="flex items-center justify-end gap-3 border-t border-slate-100 px-8 py-6 pt-4">
+              <CardFooter className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 px-8 py-6 pt-4">
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={mutation.isPending}
+                  onClick={() => navigate("/")}
+                  className="mr-auto rounded-xl border-border text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+                >
+                  <Home className="mr-2 h-4 w-4" />
+                  Back to Home
+                </Button>
                 <Button
                   type="button"
                   variant="outline"
