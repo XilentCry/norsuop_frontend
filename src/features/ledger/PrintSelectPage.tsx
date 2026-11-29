@@ -108,12 +108,6 @@ export function PrintSelectPage({ ledger }: PrintSelectPageProps) {
     () => balanceData?.transactions ?? [],
     [balanceData?.transactions],
   );
-  const summary = balanceData?.summary ?? {
-    total_charges: 0,
-    total_payments: 0,
-    outstanding_balance: 0,
-  };
-
   const isGraduate = ledger === "graduate";
   const collegeName = isGraduate ? "graduate" : "law";
   const backHref = isGraduate ? "/graduate-ledger" : "/law-ledger";
@@ -168,11 +162,33 @@ export function PrintSelectPage({ ledger }: PrintSelectPageProps) {
       });
   }, [records, schoolYearFilter, semesterFilter, typeFilter, sortOrder]);
 
-  const totalAdjustments = useMemo(() => {
-    return records
-      .filter((r) => (r.entry_type ?? "").toLowerCase().includes("adjust"))
-      .reduce((sum, r) => sum + absoluteAmount(r.amount), 0);
-  }, [records]);
+  // Card totals must use the same filtered transaction set as the table.
+  // The API summary represents the student's complete ledger, not the current view.
+  const filteredSummary = useMemo(() => {
+    return filteredRecords.reduce(
+      (summary, record) => {
+        const entryType = (record.entry_type ?? "").trim().toLowerCase();
+        const amount = absoluteAmount(record.amount);
+
+        if (entryType === "ar") {
+          summary.total_charges += amount;
+        } else if (entryType === "payment" || entryType === "p") {
+          summary.total_payments += amount;
+        } else if (entryType.includes("adjust")) {
+          summary.total_adjustments += amount;
+        }
+
+        return summary;
+      },
+      { total_charges: 0, total_payments: 0, total_adjustments: 0 },
+    );
+  }, [filteredRecords]);
+
+  const filteredOutstandingBalance =
+    filteredSummary.total_charges -
+    filteredSummary.total_payments -
+    filteredSummary.total_adjustments;
+  const totalAdjustments = filteredSummary.total_adjustments;
 
   const hasActiveFilters =
     schoolYearFilter !== "all" ||
@@ -383,7 +399,7 @@ export function PrintSelectPage({ ledger }: PrintSelectPageProps) {
                       Total Billed Charges (AR)
                     </p>
                     <h3 className="mt-1 text-base font-bold text-foreground">
-                      {currency(summary.total_charges)}
+                      {currency(filteredSummary.total_charges)}
                     </h3>
                   </Card>
                   <Card className="border-border bg-card p-4">
@@ -391,7 +407,7 @@ export function PrintSelectPage({ ledger }: PrintSelectPageProps) {
                       Total Payments Received
                     </p>
                     <h3 className="mt-1 text-base font-bold text-emerald-600">
-                      {currency(summary.total_payments)}
+                      {currency(filteredSummary.total_payments)}
                     </h3>
                   </Card>
                   {totalAdjustments > 0 && (
@@ -409,7 +425,7 @@ export function PrintSelectPage({ ledger }: PrintSelectPageProps) {
                       Outstanding Balance
                     </p>
                     <h3 className="mt-1 text-base font-bold text-foreground">
-                      {currency(summary.outstanding_balance)}
+                      {currency(filteredOutstandingBalance)}
                     </h3>
                   </Card>
                 </div>
