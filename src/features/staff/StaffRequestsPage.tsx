@@ -180,7 +180,7 @@ export function StaffRequestsPage() {
       header: "Payor",
       sortable: "firstname_or_office",
       width: "200px",
-      render: (req: any) => {
+      render: (req: StaffRequest) => {
         const payorName = formatPayorName(req);
         return (
           <div className="min-w-0">
@@ -207,9 +207,9 @@ export function StaffRequestsPage() {
       header: "Status",
       sortable: "status",
       width: "140px",
-      align: "left" as const,
-      render: (req: any) => {
-        const status = req.staff_input?.status ?? "unprocessed";
+       align: "left" as const,
+       render: (req: StaffRequest) => {
+         const status = req.staff_input?.status ?? "unprocessed";
         return <StatusBadge status={status} />;
       },
     },
@@ -217,8 +217,8 @@ export function StaffRequestsPage() {
       header: "Date Requested",
       sortable: "created_at",
       width: "160px",
-      align: "left" as const,
-      render: (req: any) => <span className="text-xs text-muted-foreground whitespace-nowrap">{formatDate(req.created_at)}</span>,
+       align: "left" as const,
+       render: (req: StaffRequest) => <span className="text-xs text-muted-foreground whitespace-nowrap">{formatDate(req.created_at)}</span>,
     },
   ], []);
 

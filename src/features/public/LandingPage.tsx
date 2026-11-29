@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "react-router";
 import { useState } from "react";
 import { useCurrentUser } from "@/features/auth/queries";
+import { ApiError } from "@/api/client";
 import {
     ArrowUpRight,
     ClipboardList,
@@ -96,7 +97,7 @@ export function LandingPage() {
 
     if (userQuery.isError) {
         const error = userQuery.error;
-        if (error instanceof Error && "status" in error && (error as any).status === 401) {
+        if (error instanceof ApiError && error.status === 401) {
             return renderLandingContent(selectedProcess, setSelectedProcess, showTeam, setShowTeam, process);
         }
     }
