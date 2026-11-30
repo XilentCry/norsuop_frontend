@@ -1387,7 +1387,7 @@ export function StaffRequestDetailPage() {
                       <ReadOnlyRow label="Reference Date" value={staffInput.ref_date ? formatDateOnly(staffInput.ref_date) : "N/A"} />
                       <ReadOnlyRow label="UACS" value={staffInput.uacs ? `${staffInput.uacs.uacs_sub_object_code ? `${staffInput.uacs.uacs_object_code}-${staffInput.uacs.uacs_sub_object_code}` : staffInput.uacs.uacs_object_code} - ${staffInput.uacs.account_title}` : "N/A"} />
                       <ReadOnlyRow label="Status" value={rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1)} valueClass="font-medium" />
-                      <ReadOnlyRow label="Purpose" value={staffInput.purpose ?? "N/A"} stacked />
+                      <ReadOnlyRow label="Purpose" value={staffInput.purpose ?? "N/A"} />
                       <ReadOnlyRow label="Processed By" value="Staff User" />
                       <ReadOnlyRow label="Processed Date" value={staffInput.created_at ? formatDateTime(staffInput.created_at) : "N/A"} />
                     </div>
