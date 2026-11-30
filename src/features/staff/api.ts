@@ -32,6 +32,8 @@ export type SupportingDocument = {
   original_filename: string;
   file_extension?: string;
   file_size?: number;
+  external_url?: string | null;
+  storage_provider?: string;
   formatted_file_size?: string;
   mime_type?: string;
   uploaded_at?: string;
@@ -50,6 +52,7 @@ export type StaffInputData = {
   purpose?: string | null;
   or_no?: string | null;
   or_date?: string | null;
+  processed_at?: string | null;
   emailed_at?: string | null;
   bank_account?: BankAccount | null;
   uacs?: UacsItem | null;
@@ -202,6 +205,32 @@ export function emailOpRequest(
 
 export function getOpPdfUrl(id: number, format: "portrait" | "landscape" = "portrait"): string {
   return `/api/v1/staff/requests/${id}/pdf?format=${format}`;
+}
+
+export type OrderOfPaymentImportResult = {
+  imported: number;
+  updated: number;
+  skipped: number;
+  duplicates: number;
+  unmatched: number;
+  warnings: Array<Record<string, unknown>>;
+  details: Array<Record<string, unknown>>;
+};
+
+export async function importOrderOfPaymentCsv(
+  cleanDataFile: File,
+  responsesFile?: File,
+  dryRun = false,
+) {
+  const form = new FormData();
+  form.append("clean_data_file", cleanDataFile);
+  if (responsesFile) form.append("responses_file", responsesFile);
+  // Laravel's boolean validator accepts 0/1 for multipart form fields.
+  form.append("dry_run", dryRun ? "1" : "0");
+  return api<{ message: string; data: OrderOfPaymentImportResult }>("/api/v1/staff/requests/import", {
+    method: "POST",
+    body: form,
+  });
 }
 
 export function deleteStaffRequest(id: number) {

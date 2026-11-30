@@ -117,6 +117,7 @@ interface StaffInputData {
   purpose: string | null;
   or_no: string | null;
   or_date: string | null;
+  processed_at: string | null;
   emailed_at: string | null;
 }
 
@@ -169,7 +170,12 @@ const formatDateTime = (value: string) => {
   });
 };
 
-const formatDateOnly = (value: string) => {
+  const formatProcessedDate = (value: string) => {
+    if (/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return formatDateOnly(value);
+    return formatDateTime(value);
+  };
+
+  const formatDateOnly = (value: string) => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleDateString("en-US", {
@@ -1116,29 +1122,35 @@ export function StaffRequestDetailPage() {
                             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                             <path d="M14 2v6h6" />
                           </svg>
-                          <TooltipProvider delay={150}>
-                            <Tooltip>
-                              <TooltipTrigger
-                                render={
-                                  <a
-                                     href="#download-document"
-                                     onClick={(event) => {
-                                       event.preventDefault();
-                                       void handleDocumentAction(document.id, "download");
-                                     }}
-                                     className="block max-w-65 min-w-0 truncate text-blue-600 hover:underline"
-                                   >
-                                     {document.original_filename}
-                                   </a>
-                                }
-                              >
-                                {document.original_filename}
-                              </TooltipTrigger>
-                              <TooltipContent side="top" align="start" className="max-w-sm break-all">
-                                {document.original_filename}
-                              </TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
+                           <TooltipProvider delay={150}>
+                             <Tooltip>
+                               <TooltipTrigger
+                                 render={
+                                   document.external_url ? (
+                                     <a href={document.external_url} target="_blank" rel="noopener noreferrer" className="block max-w-65 min-w-0 truncate text-blue-600 hover:underline">
+                                       {document.original_filename}
+                                     </a>
+                                   ) : (
+                                     <a
+                                       href="#download-document"
+                                       onClick={(event) => {
+                                         event.preventDefault();
+                                         void handleDocumentAction(document.id, "download");
+                                       }}
+                                       className="block max-w-65 min-w-0 truncate text-blue-600 hover:underline"
+                                     >
+                                       {document.original_filename}
+                                     </a>
+                                   )
+                                 }
+                               >
+                                 {document.original_filename}
+                               </TooltipTrigger>
+                               <TooltipContent side="top" align="start" className="max-w-sm break-all">
+                                 {document.original_filename}
+                               </TooltipContent>
+                             </Tooltip>
+                           </TooltipProvider>
                           <Badge variant="secondary" className="text-[10px]">
                             {document.file_extension?.toUpperCase() ?? "FILE"}
                           </Badge>
@@ -1147,24 +1159,26 @@ export function StaffRequestDetailPage() {
                           <span className="text-xs text-muted-foreground">
                             {document.formatted_file_size ?? formatFileSize(document.file_size)}
                           </span>
-                           <button
-                             type="button"
-                             onClick={() => void handleDocumentAction(document.id, "view")}
-                             disabled={documentAction?.id === document.id}
-                             className="flex h-8 w-8 items-center justify-center rounded-full border border-blue-200 text-blue-600 hover:bg-blue-50 disabled:opacity-50"
-                             title="View"
-                           >
-                             <Eye className="h-4 w-4" />
-                           </button>
-                           <button
-                             type="button"
-                             onClick={() => void handleDocumentAction(document.id, "download")}
-                             disabled={documentAction?.id === document.id}
-                             className="flex h-8 w-8 items-center justify-center rounded-full border border-border text-foreground hover:bg-muted disabled:opacity-50"
-                             title="Download"
-                           >
-                             <Download className="h-4 w-4" />
-                           </button>
+                            {!document.external_url && <>
+                              <button
+                                type="button"
+                                onClick={() => void handleDocumentAction(document.id, "view")}
+                                disabled={documentAction?.id === document.id}
+                                className="flex h-8 w-8 items-center justify-center rounded-full border border-blue-200 text-blue-600 hover:bg-blue-50 disabled:opacity-50"
+                                title="View"
+                              >
+                                <Eye className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleDocumentAction(document.id, "download")}
+                                disabled={documentAction?.id === document.id}
+                                className="flex h-8 w-8 items-center justify-center rounded-full border border-border text-foreground hover:bg-muted disabled:opacity-50"
+                                title="Download"
+                              >
+                                <Download className="h-4 w-4" />
+                              </button>
+                            </>}
                           <TooltipProvider>
                             <Tooltip>
                               <TooltipTrigger render={
@@ -1389,7 +1403,7 @@ export function StaffRequestDetailPage() {
                       <ReadOnlyRow label="Status" value={rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1)} valueClass="font-medium" />
                       <ReadOnlyRow label="Purpose" value={staffInput.purpose ?? "N/A"} />
                       <ReadOnlyRow label="Processed By" value="Staff User" />
-                      <ReadOnlyRow label="Processed Date" value={staffInput.created_at ? formatDateTime(staffInput.created_at) : "N/A"} />
+                      <ReadOnlyRow label="Processed Date" value={staffInput.processed_at ? formatProcessedDate(staffInput.processed_at) : staffInput.created_at ? formatDateTime(staffInput.created_at) : "N/A"} />
                     </div>
                   )
                 ) : (
