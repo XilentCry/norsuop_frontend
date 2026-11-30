@@ -368,21 +368,12 @@ export function StaffRequestDetailPage() {
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
   const [documentAction, setDocumentAction] = useState<{ id: number; type: "view" | "download" } | null>(null);
 
-  // Imported free text is preserved in the note. If an older record also has
-  // that same text as a payment option, do not display it as master data.
-  const importedPaymentText = formInput?.note?.source_text?.trim();
-  const paymentOptionIsImportedText = Boolean(
-    importedPaymentText &&
-      formInput?.payment_detail_option?.payment_desc?.trim() === importedPaymentText,
-  );
-  const selectedPaymentOptionId = paymentOptionIsImportedText
-    ? ""
-    : formInput?.payment_detail_option?.id
-      ? String(formInput.payment_detail_option.id)
-      : "";
-  const paymentDetailLabel = paymentOptionIsImportedText
-    ? "N/A"
-    : formInput?.payment_detail_option?.payment_desc ?? "N/A";
+  // The loaded payment option relationship is authoritative. A note's source
+  // text may legitimately match a canonical payment option description.
+  const selectedPaymentOptionId = formInput?.payment_detail_option?.id
+    ? String(formInput.payment_detail_option.id)
+    : "";
+  const paymentDetailLabel = formInput?.payment_detail_option?.payment_desc ?? "N/A";
 
   const [emailSubject, setEmailSubject] = useState("");
   const [emailRecipientName, setEmailRecipientName] = useState("");
