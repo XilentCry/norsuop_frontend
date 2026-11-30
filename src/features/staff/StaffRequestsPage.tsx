@@ -1,21 +1,13 @@
 import { useState, useTransition, useMemo } from "react";
 import { Link } from "react-router";
 import { Inbox, FileText, Eye, Pencil, Trash2, Upload } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { ApiError } from "../../api/client";
 import { useStaffRequests } from "./queries";
 import { useDeleteStaffRequest } from "./mutations";
 import { useCurrentUser } from "../auth/queries";
 import type { StaffFilters, StaffRequest } from "./api";
 import { importOrderOfPaymentCsv } from "./api";
+import { ImportPreviewDialog } from "./ImportPreviewDialog";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -105,7 +97,9 @@ export function StaffRequestsPage() {
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; ref: string } | null>(null);
   const [cleanCsv, setCleanCsv] = useState<File | null>(null);
   const [responsesCsv, setResponsesCsv] = useState<File | null>(null);
-  const [isImporting, setIsImporting] = useState(false);
+  const [importStage, setImportStage] = useState<"idle" | "previewing" | "previewed" | "importing">("idle");
+  const [previewResult, setPreviewResult] = useState<Awaited<ReturnType<typeof importOrderOfPaymentCsv>>["data"] | null>(null);
+  const [selectedReferences, setSelectedReferences] = useState<Set<string>>(new Set());
 
   const handleDeleteClick = (id: number, referenceNumber: string) => {
     setDeleteTarget({ id, ref: referenceNumber });
@@ -160,19 +154,40 @@ export function StaffRequestsPage() {
     query.refetch();
   };
 
-  const handleImport = async () => {
+  const resetImportState = () => {
+    setCleanCsv(null);
+    setResponsesCsv(null);
+    setPreviewResult(null);
+    setSelectedReferences(new Set());
+    setImportStage("idle");
+  };
+
+  const handlePreview = async () => {
     if (!cleanCsv) return;
-    setIsImporting(true);
+    setImportStage("previewing");
     try {
-      const result = await importOrderOfPaymentCsv(cleanCsv, responsesCsv ?? undefined);
-      toast.success(`Import complete: ${result.data.imported} imported, ${result.data.duplicates} duplicates, ${result.data.skipped} skipped.`);
-      setCleanCsv(null);
-      setResponsesCsv(null);
+      const result = await importOrderOfPaymentCsv(cleanCsv, responsesCsv ?? undefined, true);
+      setPreviewResult(result.data);
+      setSelectedReferences(new Set(result.data.details.filter((detail) => detail.selectable && detail.reference_number).map((detail) => detail.reference_number!)));
+      setImportStage("previewed");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Preview failed");
+      setImportStage("idle");
+    }
+  };
+
+  const handleImport = async () => {
+    if (!cleanCsv || !previewResult || selectedReferences.size === 0) return;
+    setImportStage("importing");
+    try {
+      const result = await importOrderOfPaymentCsv(cleanCsv, responsesCsv ?? undefined, false, [...selectedReferences]);
+      toast.success(`Import complete: ${result.data.imported} imported, ${result.data.updated} updated, ${result.data.skipped} skipped.`);
+      resetImportState();
+      setIsImportDialogOpen(false);
       await query.refetch();
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Import failed");
-    } finally {
-      setIsImporting(false);
+      setImportStage("previewed");
     }
   };
 
@@ -382,41 +397,25 @@ export function StaffRequestsPage() {
         sort={activeFilters.sort}
         direction={activeFilters.direction}
          onSortChange={handleSortChange}
-         filterActions={canImport ? (
-           <Dialog open={isImportDialogOpen} onOpenChange={(open) => {
-             setIsImportDialogOpen(open);
-             if (!open) {
-               setCleanCsv(null);
-               setResponsesCsv(null);
-             }
-           }}>
-             <DialogTrigger render={<Button type="button" className="h-10 min-w-0 w-full gap-2 overflow-hidden rounded-lg px-2 sm:px-3"><Upload className="size-4 shrink-0" /><span className="truncate">Import CSV</span></Button>} />
-             <DialogContent className="sm:max-w-lg">
-               <DialogHeader>
-                 <DialogTitle>Import order-of-payment CSV</DialogTitle>
-                 <DialogDescription>
-                   Upload the clean-data CSV and optionally the Responses CSV. Both files must be CSV files.
-                 </DialogDescription>
-               </DialogHeader>
-               <div className="space-y-4 py-2">
-                 <div className="space-y-2">
-                   <label htmlFor="clean-data-csv" className="text-sm font-medium">Clean-data CSV</label>
-                   <input id="clean-data-csv" type="file" accept=".csv,text/csv" onChange={(event) => setCleanCsv(event.target.files?.[0] ?? null)} className="block w-full text-sm" />
-                 </div>
-                 <div className="space-y-2">
-                   <label htmlFor="responses-csv" className="text-sm font-medium">Responses CSV (optional)</label>
-                   <input id="responses-csv" type="file" accept=".csv,text/csv" onChange={(event) => setResponsesCsv(event.target.files?.[0] ?? null)} className="block w-full text-sm" />
-                 </div>
-               </div>
-               <DialogFooter>
-                 <Button type="button" variant="outline" onClick={() => setIsImportDialogOpen(false)}>Cancel</Button>
-                 <Button type="button" onClick={() => void handleImport()} disabled={!cleanCsv || isImporting}>
-                   {isImporting ? "Importing…" : "Start import"}
-                 </Button>
-               </DialogFooter>
-             </DialogContent>
-           </Dialog>
-         ) : undefined}
+          filterActions={canImport ? (
+            <>
+              <Button type="button" onClick={() => setIsImportDialogOpen(true)} className="h-10 min-w-0 w-full gap-2 overflow-hidden rounded-lg px-2 sm:px-3"><Upload className="size-4 shrink-0" /><span className="truncate">Import CSV</span></Button>
+              <ImportPreviewDialog
+                open={isImportDialogOpen}
+                onOpenChange={(open) => { setIsImportDialogOpen(open); if (!open) resetImportState(); }}
+                stage={importStage}
+                cleanCsv={cleanCsv}
+                responsesCsv={responsesCsv}
+                previewResult={previewResult}
+                selectedCount={selectedReferences.size}
+                onCleanFileChange={(file) => { setCleanCsv(file); setPreviewResult(null); setImportStage("idle"); }}
+                onResponsesFileChange={(file) => { setResponsesCsv(file); setPreviewResult(null); setImportStage("idle"); }}
+                onPreview={() => void handlePreview()}
+                onConfirm={() => void handleImport()}
+                onBack={() => setImportStage("idle")}
+               />
+             </>
+           ) : undefined}
        />
       <DeleteConfirmation
         open={!!deleteTarget}

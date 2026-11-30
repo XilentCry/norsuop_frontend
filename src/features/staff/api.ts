@@ -222,6 +222,16 @@ export function getOpPdfUrl(id: number, format: "portrait" | "landscape" = "port
   return `/api/v1/staff/requests/${id}/pdf?format=${format}`;
 }
 
+export type OrderOfPaymentImportDetail = {
+  row: number;
+  reference_number?: string;
+  status: string;
+  message: string;
+  selectable: boolean;
+  reason?: string;
+  existing?: boolean;
+};
+
 export type OrderOfPaymentImportResult = {
   imported: number;
   updated: number;
@@ -229,19 +239,21 @@ export type OrderOfPaymentImportResult = {
   duplicates: number;
   unmatched: number;
   warnings: Array<Record<string, unknown>>;
-  details: Array<Record<string, unknown>>;
+  details: OrderOfPaymentImportDetail[];
 };
 
 export async function importOrderOfPaymentCsv(
   cleanDataFile: File,
   responsesFile?: File,
   dryRun = false,
+  selectedReferences?: string[],
 ) {
   const form = new FormData();
   form.append("clean_data_file", cleanDataFile);
   if (responsesFile) form.append("responses_file", responsesFile);
   // Laravel's boolean validator accepts 0/1 for multipart form fields.
   form.append("dry_run", dryRun ? "1" : "0");
+  selectedReferences?.forEach((reference) => form.append("selected_references[]", reference));
   return api<{ message: string; data: OrderOfPaymentImportResult }>("/api/v1/staff/requests/import", {
     method: "POST",
     body: form,
