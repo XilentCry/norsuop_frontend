@@ -1438,7 +1438,7 @@ export function StaffRequestDetailPage() {
                       <ReadOnlyRow label="Bank Account" value={staffInput.bank_account ? `${staffInput.bank_account.fund_cluster} - ${staffInput.bank_account.account_name} - ${staffInput.bank_account.bank_name} (${staffInput.bank_account.account_num})` : "N/A"} />
                       <ReadOnlyRow label="Reference Document" value={staffInput.reference_document?.original_filename ?? "N/A"} />
                       <ReadOnlyRow label="Reference Date" value={staffInput.ref_date ? formatDateOnly(staffInput.ref_date) : "N/A"} />
-                      <ReadOnlyRow label="UACS" value={staffInput.uacs ? `${staffInput.uacs.uacs_object_code}${staffInput.uacs.uacs_sub_object_code && staffInput.uacs.uacs_sub_object_code !== "00" ? `-${staffInput.uacs.uacs_sub_object_code}` : ""} - ${staffInput.uacs.account_title}` : "N/A"} />
+                      <ReadOnlyRow label="UACS" value={staffInput.uacs ? `${staffInput.uacs.uacs_object_code} - ${staffInput.uacs.account_title}` : "N/A"} />
                       <ReadOnlyRow label="Status" value={rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1)} valueClass="font-medium" />
                       <ReadOnlyRow label="Purpose" value={staffInput.purpose ?? "N/A"} />
                       <ReadOnlyRow label="Processed By" value="Staff User" />
