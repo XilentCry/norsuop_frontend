@@ -20,6 +20,13 @@ export type PaymentDetailOption = {
   payment_desc: string;
 };
 
+export type FormInputNote = {
+  id: number;
+  form_input_id: number;
+  note: string | null;
+  source_text: string | null;
+};
+
 export type AcademicTerm = {
   id: number;
   school_year: string;
@@ -77,6 +84,7 @@ export type StaffRequest = {
   request_type?: string;
   membership?: { id?: number; member_desc?: string; member_code?: string } | null;
   payment_detail_option?: PaymentDetailOption | null;
+  note?: FormInputNote | null;
   staff_input?: StaffInputData | null;
   staffInput?: StaffInputData | null;
 };
@@ -174,6 +182,13 @@ export function updateStaffDetails(
     method: "PUT",
     body: JSON.stringify(payload),
   });
+}
+
+export function updateStaffRequestNote(id: number, note: string) {
+  return api<{ message: string; data: { form_input_id: number; note: FormInputNote } }>(
+    `/api/v1/staff/requests/${id}/note`,
+    { method: "PUT", body: JSON.stringify({ note: note || null }) },
+  );
 }
 export function searchOpStudents(q: string, signal?: AbortSignal) {
   return api<{

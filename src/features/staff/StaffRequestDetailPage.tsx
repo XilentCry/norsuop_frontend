@@ -65,6 +65,7 @@ import {
   processStaffRequest,
   updateStaffProcessing,
   updateStaffDetails,
+  updateStaffRequestNote,
   searchOpStudents,
   linkOpStudent,
   unlinkOpStudent,
@@ -78,6 +79,7 @@ import {
   type StaffStudent,
 } from "./api";
 import { toast } from "sonner";
+import { useCurrentUser } from "../auth/queries";
 
 interface FormInput {
   id: number;
@@ -104,6 +106,7 @@ interface FormInput {
   student: StaffStudent | null;
   course: { id: number; course_code: string; course_desc: string; course_college: string } | null;
   academic_term: number | null;
+  note: { id: number; form_input_id: number; note: string | null; source_text: string | null } | null;
 }
 
 interface StaffInputData {
@@ -330,6 +333,8 @@ export function StaffRequestDetailPage() {
   });
 
   const pageData = data as PageData | undefined;
+  const { data: authData } = useCurrentUser();
+  const canEditNote = authData?.data?.role === "staff" || authData?.data?.role === "admin";
   const formInput = pageData?.data;
   const bankAccounts = pageData?.bankAccounts ?? [];
   const uacsList = pageData?.uacsList ?? [];
@@ -346,6 +351,8 @@ export function StaffRequestDetailPage() {
   const [isEditingStaffInput, setIsEditingStaffInput] = useState(false);
   const [isEditingOr, setIsEditingOr] = useState(false);
   const [isEditingPaymentInfo, setIsEditingPaymentInfo] = useState(false);
+  const [isEditingNote, setIsEditingNote] = useState(false);
+  const [noteDraft, setNoteDraft] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [isEmailPreviewOpen, setIsEmailPreviewOpen] = useState(false);
   const [isStudentMatchOpen, setIsStudentMatchOpen] = useState(false);
@@ -525,6 +532,12 @@ export function StaffRequestDetailPage() {
       setIsEditingStaffInput(false);
       toast.success('Processing record updated successfully.');
     },
+  });
+
+  const updateNoteMutation = useMutation({
+    mutationFn: ({ id, note }: { id: number; note: string }) => updateStaffRequestNote(id, note),
+    onSuccess: () => { refetch(); setIsEditingNote(false); toast.success("Request note saved successfully."); },
+    onError: (error) => toast.error("Failed to save note: " + (error as Error).message),
   });
 
   const updateDetailsMutation = useMutation({
@@ -1093,6 +1106,20 @@ export function StaffRequestDetailPage() {
                     />
                   </div>
                 )}
+              </CardContent>
+            </Card>
+
+            {/* Request Note */}
+            <Card className="shadow-sm">
+              <CardHeader className="flex flex-row items-center justify-between border-b pb-4">
+                <div><CardTitle className="text-base font-semibold">Request Note</CardTitle><CardDescription className="text-xs">Additional payment details for this request</CardDescription></div>
+                {canEditNote && !isEditingNote && <Button variant="ghost" size="icon" onClick={() => { setNoteDraft(formInput.note?.note ?? ""); setIsEditingNote(true); }} aria-label="Edit request note"><Edit2 className="h-4 w-4" /></Button>}
+              </CardHeader>
+              <CardContent className="pt-4">
+                {isEditingNote ? <form onSubmit={(e) => { e.preventDefault(); updateNoteMutation.mutate({ id: formInput.id, note: noteDraft }); }} className="space-y-3">
+                  <Textarea value={noteDraft} onChange={(e) => setNoteDraft(e.target.value)} rows={6} maxLength={10000} placeholder="Add a note" />
+                  <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setIsEditingNote(false)}>Cancel</Button><Button type="submit" disabled={updateNoteMutation.isPending}>{updateNoteMutation.isPending ? "Saving..." : "Save Note"}</Button></div>
+                </form> : <ReadOnlyRow label="Note" value={formInput.note?.note ?? null} stacked />}
               </CardContent>
             </Card>
 
