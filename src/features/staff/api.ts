@@ -253,7 +253,9 @@ export async function importOrderOfPaymentCsv(
   if (responsesFile) form.append("responses_file", responsesFile);
   // Laravel's boolean validator accepts 0/1 for multipart form fields.
   form.append("dry_run", dryRun ? "1" : "0");
-  selectedReferences?.forEach((reference) => form.append("selected_references[]", reference));
+  if (selectedReferences) {
+    form.append("selected_references_json", JSON.stringify(selectedReferences));
+  }
   return api<{ message: string; data: OrderOfPaymentImportResult }>("/api/v1/staff/requests/import", {
     method: "POST",
     body: form,
