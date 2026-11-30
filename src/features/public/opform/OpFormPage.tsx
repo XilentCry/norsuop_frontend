@@ -30,6 +30,7 @@ import { Separator } from "../../../components/ui/separator";
 import type { SubmitEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import AddCollegeOfficeModal from "../../../components/ui/AddCollegeOfficeModal";
+import AddPositionDesignationModal from "../../../components/ui/AddPositionDesignationModal";
 import {
   ClipboardList,
   FileText,
@@ -106,6 +107,8 @@ export function OpFormPage() {
   const [documentError, setDocumentError] = useState("");
   const [addCollegeOffices, setAddCollegeOffices] = useState<Option[]>([]);
   const [addCollegeOfficeOpen, setAddCollegeOfficeOpen] = useState(false);
+  const [addPositionDesignations, setAddPositionDesignations] = useState<Option[]>([]);
+  const [addPositionDesignationOpen, setAddPositionDesignationOpen] = useState(false);
 
   if (options.isPending) return <OpFormSkeleton />;
   if (options.isError)
@@ -120,6 +123,13 @@ export function OpFormPage() {
     );
 
   const data = options.data.data;
+  const positionDesignations = [
+    ...new Set(
+      [...(data.positionDesignations ?? []), ...addPositionDesignations]
+        .map((position) => position.name)
+        .filter((name): name is string => Boolean(name)),
+    ),
+  ];
   const errors =
     mutation.error instanceof ApiError ? mutation.error.errors : {};
   const isStudent = activeTab === "student";
@@ -420,19 +430,53 @@ export function OpFormPage() {
                       <FieldDescription>
                         * N/A if not applicable
                       </FieldDescription>
-                      <Input
-                        className="h-12 rounded-xl border-border bg-white px-4 text-base shadow-sm focus-visible:border-blue-500! focus-visible:ring-2! focus-visible:ring-blue-500/30!"
-                        id="input-field-pos-des"
-                        disabled={isStudent}
-                        value={
-                          isStudent ? "Student" : values.position_or_designation
-                        }
-                        onChange={(event) =>
-                          update("position_or_designation", event.target.value)
-                        }
-                        aria-invalid={Boolean(errors.position_or_designation)}
-                      />
-                      {fieldError("position_or_designation")}
+                       <div className="grid grid-cols-[88%_10%] gap-2">
+                         <Combobox
+                           disabled={isStudent}
+                           items={[...positionDesignations, ...addPositionDesignations]}
+                           value={isStudent ? "Student" : values.position_or_designation}
+                           onValueChange={(value) =>
+                             update("position_or_designation", value ?? "")
+                           }
+                         >
+                           <ComboboxInput
+                             id="input-field-pos-des"
+                             placeholder="Select position / designation"
+                             aria-label="Position or Designation"
+                             className="h-12 rounded-xl border-border bg-white px-4 text-base focus-visible:border-blue-500! focus-visible:ring-2! focus-visible:ring-blue-500/30!"
+                             showClear={!isStudent && Boolean(values.position_or_designation)}
+                           />
+                           <ComboboxContent>
+                             <ComboboxEmpty>No items found.</ComboboxEmpty>
+                             <ComboboxList>
+                               {(position) => (
+                                 <ComboboxItem key={position} value={position}>
+                                   {position}
+                                 </ComboboxItem>
+                               )}
+                             </ComboboxList>
+                           </ComboboxContent>
+                         </Combobox>
+                         <Button
+                           type="button"
+                           size="icon"
+                           disabled={isStudent}
+                           onClick={() => setAddPositionDesignationOpen(true)}
+                           title="Add new position or designation"
+                           className="h-12 w-12 rounded-xl bg-blue-500"
+                         >
+                           <Plus className="h-4 w-4" />
+                         </Button>
+                         <AddPositionDesignationModal
+                           open={addPositionDesignationOpen}
+                           onOpenChange={setAddPositionDesignationOpen}
+                           onCreated={(item) => {
+                             setAddPositionDesignations((current) => [...current, item]);
+                             update("position_or_designation", item.name);
+                           }}
+                         />
+                       </div>
+                       {fieldError("position_or_designation")}
                     </Field>
                   </div>
                   <Field>

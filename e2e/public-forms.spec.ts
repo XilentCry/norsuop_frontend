@@ -13,6 +13,7 @@ test.describe('public form routes', () => {
             courses: [{ id: 3, course_code: 'MBA', course_desc: 'Master of Business Administration' }],
             academicTerms: [{ id: 4, school_year: '2025-2026', semester: 'First Semester' }],
             collegeOffices: [{ id: 5, name: 'Main Campus' }],
+            positionDesignations: [{ id: 6, name: 'Staff' }],
           },
         }),
       })
@@ -27,7 +28,7 @@ test.describe('public form routes', () => {
 
   test('switches OP form to general mode and hides academic fields', async ({ page }) => {
     await page.route('**/api/v1/public/opform/options', async (route) => {
-      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { memberships: [], paymentOptions: [], courses: [], academicTerms: [], collegeOffices: [] } }) })
+      await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: { memberships: [], paymentOptions: [], courses: [], academicTerms: [], collegeOffices: [], positionDesignations: [] } }) })
     })
 
     await page.goto('/public/opform')
