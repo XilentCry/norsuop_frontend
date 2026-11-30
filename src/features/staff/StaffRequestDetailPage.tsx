@@ -1706,7 +1706,7 @@ export function StaffRequestDetailPage() {
                         onClick={() => linkStudentMutation.mutate({ id: formInput.id, student_id: student.id })}
                         disabled={linkStudentMutation.isPending}
                       >
-                        {student.full_name} \u2014 <span className="font-mono">{student.student_number}</span>
+                        {student.full_name} — <span className="font-mono">{student.student_number}</span>
                       </Button>
                     ))}
                   </div>
