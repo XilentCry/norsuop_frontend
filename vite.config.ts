@@ -12,6 +12,15 @@ export default defineConfig(({ mode }) => {
   const frontendHost = env.CLOUDFLARE_FRONTEND_HOST;
   const allowedHosts = frontendHost ? [frontendHost] : [];
   const backendTarget = env.VITE_DEV_BACKEND_URL || "http://127.0.0.1:8000";
+  const proxyApi = { target: backendTarget, changeOrigin: true, secure: false };
+  const proxyAuthMutation = {
+    ...proxyApi,
+    // Browser navigations must stay in the SPA. Only auth form submissions
+    // are forwarded to Laravel; otherwise Laravel returns an Inertia page
+    // whose assets point at the backend origin and trigger CORS failures.
+    bypass: (request: { method?: string; url?: string }) =>
+      request.method === "GET" ? request.url : undefined,
+  };
 
   return {
     resolve: {
@@ -26,20 +35,12 @@ export default defineConfig(({ mode }) => {
       // Keep browser requests same-origin so Sanctum cookies and CSRF tokens
       // belong to the frontend tunnel origin. Vite forwards them to Laravel.
       proxy: {
-        "/api": { target: backendTarget, changeOrigin: true, secure: false },
-        "/sanctum": { target: backendTarget, changeOrigin: true, secure: false },
-        "/login": { target: backendTarget, changeOrigin: true, secure: false },
-        "/logout": { target: backendTarget, changeOrigin: true, secure: false },
-        "/forgot-password": {
-          target: backendTarget,
-          changeOrigin: true,
-          secure: false,
-        },
-        "/reset-password": {
-          target: backendTarget,
-          changeOrigin: true,
-          secure: false,
-        },
+        "/api": proxyApi,
+        "/sanctum": proxyApi,
+        "/login": proxyAuthMutation,
+        "/logout": proxyAuthMutation,
+        "/forgot-password": proxyAuthMutation,
+        "/reset-password": proxyAuthMutation,
       },
     },
     test: {
