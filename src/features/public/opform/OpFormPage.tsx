@@ -225,6 +225,9 @@ export function OpFormPage() {
             <p className="mt-3 text-base text-slate-600">
               Fill out the form below to submit your request.
             </p>
+            <p className="mt-2 text-sm font-medium text-blue-700">
+              If you are representing a business entity, please use the General tab.
+            </p>
           </header>
           <Tabs
             value={activeTab}
@@ -324,15 +327,21 @@ export function OpFormPage() {
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:grid-cols-3">
                     {(
                       [
-                        ["firstname_or_office", "First Name / Office", "Juan"],
+                        [
+                          "firstname_or_office",
+                          isStudent ? "First Name" : "First Name / Office",
+                          "Juan",
+                        ],
                         [
                           "middlename_or_project",
-                          "Middle Name / M.I. / Project",
+                          isStudent
+                            ? "Middle Name / M.I."
+                            : "Middle Name / M.I. / Project",
                           "Carlos",
                         ],
                         [
                           "lastname_or_agency",
-                          "Last Name / Agency",
+                          isStudent ? "Last Name" : "Last Name / Agency",
                           "Dela Cruz",
                         ],
                       ] as const
