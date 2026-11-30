@@ -261,14 +261,18 @@ const SearchableSelect = ({
   options: Array<{ value: string; label: string }>;
   onChange: (value: string) => void;
 }) => {
-  const selectedLabel = options.find((option) => option.value === value)?.label ?? "";
+  const selectOptions = [{ value: "__none__", label: "N/A" }, ...options];
+  const selectedLabel = value
+    ? selectOptions.find((option) => option.value === value)?.label ?? "N/A"
+    : "N/A";
 
   return (
     <Combobox
-      items={options}
+      items={selectOptions}
       value={selectedLabel}
       onValueChange={(label) => {
-        onChange(options.find((option) => option.label === label)?.value ?? "");
+        const selected = selectOptions.find((option) => option.label === label);
+        onChange(selected?.value === "__none__" ? "" : selected?.value ?? "");
       }}
     >
       <ComboboxInput
@@ -364,6 +368,22 @@ export function StaffRequestDetailPage() {
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
   const [documentAction, setDocumentAction] = useState<{ id: number; type: "view" | "download" } | null>(null);
 
+  // Imported free text is preserved in the note. If an older record also has
+  // that same text as a payment option, do not display it as master data.
+  const importedPaymentText = formInput?.note?.source_text?.trim();
+  const paymentOptionIsImportedText = Boolean(
+    importedPaymentText &&
+      formInput?.payment_detail_option?.payment_desc?.trim() === importedPaymentText,
+  );
+  const selectedPaymentOptionId = paymentOptionIsImportedText
+    ? ""
+    : formInput?.payment_detail_option?.id
+      ? String(formInput.payment_detail_option.id)
+      : "";
+  const paymentDetailLabel = paymentOptionIsImportedText
+    ? "N/A"
+    : formInput?.payment_detail_option?.payment_desc ?? "N/A";
+
   const [emailSubject, setEmailSubject] = useState("");
   const [emailRecipientName, setEmailRecipientName] = useState("");
   const [emailNote, setEmailNote] = useState("");
@@ -393,9 +413,7 @@ export function StaffRequestDetailPage() {
     contact_num: formInput?.contact_num ?? "",
     address: formInput?.address ?? "",
     amount: String(formInput?.amount ?? ""),
-    payment_detail_option_id: formInput?.payment_detail_option?.id
-      ? String(formInput.payment_detail_option.id)
-      : "",
+    payment_detail_option_id: selectedPaymentOptionId,
     course_id: formInput?.course?.id ? String(formInput.course.id) : "",
     new_payment_option: "",
   });
@@ -406,9 +424,7 @@ export function StaffRequestDetailPage() {
     submission_date: string;
   }>({
     membership_id: formInput?.membership?.id ? String(formInput.membership.id) : "",
-    payment_detail_option_id: formInput?.payment_detail_option?.id
-      ? String(formInput.payment_detail_option.id)
-      : "",
+    payment_detail_option_id: selectedPaymentOptionId,
     submission_date: formInput?.created_at ? formInput.created_at.split("T")[0] : "",
   });
 
@@ -425,9 +441,7 @@ export function StaffRequestDetailPage() {
         contact_num: formInput.contact_num ?? "",
         address: formInput.address ?? "",
         amount: String(formInput.amount ?? ""),
-        payment_detail_option_id: formInput.payment_detail_option?.id
-          ? String(formInput.payment_detail_option.id)
-          : "",
+         payment_detail_option_id: selectedPaymentOptionId,
         course_id: formInput.course?.id ? String(formInput.course.id) : "",
         new_payment_option: "",
       });
@@ -439,9 +453,7 @@ export function StaffRequestDetailPage() {
     if (formInput) {
       setPaymentInfoData({
         membership_id: formInput.membership?.id ? String(formInput.membership.id) : "",
-        payment_detail_option_id: formInput.payment_detail_option?.id
-          ? String(formInput.payment_detail_option.id)
-          : "",
+         payment_detail_option_id: selectedPaymentOptionId,
         submission_date: formInput.created_at ? formInput.created_at.split("T")[0] : "",
       });
     }
@@ -1060,8 +1072,8 @@ export function StaffRequestDetailPage() {
                       <div className="space-y-1.5">
                         <label className="text-sm font-medium text-foreground">Payment Detail <span className="text-red-500">*</span></label>
                         <SearchableSelect
-                          value={paymentInfoData.payment_detail_option_id}
-                          placeholder="Select Payment Detail"
+                           value={paymentInfoData.payment_detail_option_id}
+                           placeholder={paymentInfoData.payment_detail_option_id ? "Select Payment Detail" : "N/A"}
                           searchPlaceholder="Search payment detail..."
                           options={paymentOptions.map((option) => ({
                             value: String(option.id),
@@ -1102,7 +1114,7 @@ export function StaffRequestDetailPage() {
                     />
                     <ReadOnlyRow
                       label="Payment Detail"
-                      value={formInput.payment_detail_option?.payment_desc ?? "N/A"}
+                      value={paymentDetailLabel}
                     />
                   </div>
                 )}
@@ -1113,13 +1125,13 @@ export function StaffRequestDetailPage() {
             <Card className="shadow-sm">
               <CardHeader className="flex flex-row items-center justify-between border-b pb-4">
                 <div><CardTitle className="text-base font-semibold">Request Note</CardTitle><CardDescription className="text-xs">Additional payment details for this request</CardDescription></div>
-                {canEditNote && !isEditingNote && <Button variant="ghost" size="icon" onClick={() => { setNoteDraft(formInput.note?.note ?? ""); setIsEditingNote(true); }} aria-label="Edit request note"><Edit2 className="h-4 w-4" /></Button>}
+                {canEditNote && !isEditingNote && <Button variant="ghost" size="icon" onClick={() => { setNoteDraft(formInput.note?.note || formInput.note?.source_text || ""); setIsEditingNote(true); }} aria-label="Edit request note"><Edit2 className="h-4 w-4" /></Button>}
               </CardHeader>
               <CardContent className="pt-4">
                 {isEditingNote ? <form onSubmit={(e) => { e.preventDefault(); updateNoteMutation.mutate({ id: formInput.id, note: noteDraft }); }} className="space-y-3">
                   <Textarea value={noteDraft} onChange={(e) => setNoteDraft(e.target.value)} rows={6} maxLength={10000} placeholder="Add a note" />
                   <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setIsEditingNote(false)}>Cancel</Button><Button type="submit" disabled={updateNoteMutation.isPending}>{updateNoteMutation.isPending ? "Saving..." : "Save Note"}</Button></div>
-                </form> : <ReadOnlyRow label="Note" value={formInput.note?.note ?? null} stacked />}
+                </form> : <ReadOnlyRow label="Note" value={formInput.note?.note || formInput.note?.source_text || null} stacked />}
               </CardContent>
             </Card>
 
