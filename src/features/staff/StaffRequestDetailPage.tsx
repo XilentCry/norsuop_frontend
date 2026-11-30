@@ -1266,7 +1266,7 @@ export function StaffRequestDetailPage() {
                         searchPlaceholder="Search UACS code or account title..."
                         options={uacsList.map((u) => ({
                           value: String(u.id),
-                          label: `${u.uacs_sub_object_code ? `${u.uacs_object_code}-${u.uacs_sub_object_code}` : u.uacs_object_code} - ${u.account_title}`,
+                          label: `${u.uacs_object_code} - ${u.account_title}`,
                         }))}
                         onChange={(value) => setProcessData({ ...processData, uacs_id: value })}
                       />
@@ -1346,7 +1346,7 @@ export function StaffRequestDetailPage() {
                           searchPlaceholder="Search UACS code or account title..."
                           options={uacsList.map((u) => ({
                             value: String(u.id),
-                            label: `${u.uacs_sub_object_code ? `${u.uacs_object_code}-${u.uacs_sub_object_code}` : u.uacs_object_code} - ${u.account_title}`,
+                            label: `${u.uacs_object_code} - ${u.account_title}`,
                           }))}
                           onChange={(value) => setStaffInputData({ ...staffInputData, uacs_id: value })}
                         />
