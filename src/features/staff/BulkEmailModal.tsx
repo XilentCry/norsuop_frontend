@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef } from "react";
-import { Mail, Search, UserRound, ChevronDown, Loader2, Send, X, CheckSquare, Square, CheckCircle2, XCircle, AlertCircle } from "lucide-react";
+import { Mail, Search, UserRound, ChevronDown, Loader2, Send, CheckSquare, Square } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -32,6 +32,7 @@ interface EmailRecipient {
   firstname_or_office: string;
   middlename_or_project?: string | null;
   lastname_or_agency: string;
+  amount?: string | number;
   staff_input?: {
     id: number;
     status: string;
@@ -66,17 +67,6 @@ function formatTimeAgo(dateStr?: string | null): string | null {
   if (hours < 24) return `${hours}h ago`;
   const days = Math.floor(hours / 24);
   return `${days}d ago`;
-}
-
-function getStatusBadge(status: string): string {
-  switch (status) {
-    case "paid": return "light-green";
-    case "processed": return "dark-green";
-    case "cancelled": return "red";
-    case "pending": return "orange";
-    case "unprocessed": return "grey";
-    default: return "grey";
-  }
 }
 
 function escapeHtml(value: string): string {
@@ -241,6 +231,7 @@ export function BulkEmailModal({ open, onOpenChange }: BulkEmailModalProps) {
     const ids = computeTargetIds();
     if (ids.length === 0) {
       toast.error('No eligible recipients selected.');
+      isSendingRef.current = false;
       return;
     }
     setIsSendingEmail(true);
@@ -299,7 +290,7 @@ export function BulkEmailModal({ open, onOpenChange }: BulkEmailModalProps) {
               <Select
                 value={emailTarget}
                 onValueChange={(v) => {
-                  if (['specific', 'all_paid', 'all_processed', 'all_pending', 'all_cancelled'].includes(v)) {
+                  if (v && ['specific', 'all_paid', 'all_processed', 'all_pending', 'all_cancelled'].includes(v)) {
                     setEmailTarget(v as EmailTarget);
                   }
                 }}
@@ -520,7 +511,7 @@ export function BulkEmailModal({ open, onOpenChange }: BulkEmailModalProps) {
           <div>
             <label className="mb-2 block text-sm font-medium text-foreground">Live Preview</label>
             <div className="overflow-hidden rounded-xl border border-border">
-              <iframe title="Email preview" srcDoc={buildEmailPreviewHtml(emailNote, allRecipients, selectedIds)} className="h-[24rem] w-full bg-card" />
+              <iframe title="Email preview" srcDoc={buildEmailPreviewHtml(emailNote, allRecipients, selectedIds)} className="h-96 w-full bg-card" />
             </div>
           </div>
         </div>

@@ -10,7 +10,9 @@ import { Button } from "@/components/ui/button";
 import { LoaderCircle, Upload } from "lucide-react";
 import type { OrderOfPaymentImportResult } from "./api";
 
-type ImportStage = "idle" | "previewing" | "previewed" | "importing";
+export type ImportStage = "idle" | "previewing" | "previewed" | "importing" | "import-failed";
+
+type ImportProgress = { status: string; processed?: number; total?: number; error?: string | null };
 
 type ImportPreviewDialogProps = {
   open: boolean;
@@ -20,6 +22,7 @@ type ImportPreviewDialogProps = {
   responsesCsv: File | null;
   previewResult: OrderOfPaymentImportResult | null;
   selectedCount: number;
+  progress?: ImportProgress | null;
   onCleanFileChange: (file: File | null) => void;
   onResponsesFileChange: (file: File | null) => void;
   onPreview: () => void;
@@ -35,6 +38,7 @@ export function ImportPreviewDialog({
   responsesCsv,
   previewResult,
   selectedCount,
+  progress,
   onCleanFileChange,
   onResponsesFileChange,
   onPreview,
@@ -45,6 +49,7 @@ export function ImportPreviewDialog({
     (detail) => detail.status === "duplicate" || detail.status === "skipped" || detail.status === "unmatched",
   ) ?? [];
   const selectingFiles = stage === "idle" || stage === "previewing";
+  const previewing = stage === "previewing";
   const confirming = stage === "previewed" || stage === "importing";
 
   return (
@@ -78,9 +83,10 @@ export function ImportPreviewDialog({
                   {responsesCsv && <p className="truncate text-xs text-muted-foreground">Selected: {responsesCsv.name}</p>}
                 </div>
               </div>
-            </div>
+             </div>
+            {progress && <div className="rounded-lg border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">{progress.status === "previewing" ? "Preview is being processed…" : "Import is being processed…"}{progress.total ? ` ${progress.processed ?? 0} of ${progress.total} rows processed.` : ""}</div>}
           </div>
-        ) : previewResult ? (
+          ) : previewResult ? (
           <div className="space-y-5 px-6 py-6 sm:px-8">
             <div className="grid gap-3 sm:grid-cols-4">
               <div className="rounded-xl border bg-emerald-50 p-4 dark:bg-emerald-950/20"><p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">Ready to import</p><p className="mt-1 text-2xl font-semibold text-emerald-700 dark:text-emerald-400">{selectedCount}</p></div>
@@ -105,9 +111,9 @@ export function ImportPreviewDialog({
             {stage === "importing" && <LoaderCircle className="mr-2 size-4 animate-spin" aria-hidden="true" />}
             {stage === "importing" ? "Importing…" : `Confirm import (${selectedCount})`}
           </Button></>}
-           {selectingFiles && <Button type="button" onClick={onPreview} disabled={!cleanCsv || stage === "previewing"}>
-             {stage === "previewing" && <LoaderCircle className="mr-2 size-4 animate-spin" aria-hidden="true" />}
-             {stage === "previewing" ? "Previewing…" : "Preview import"}
+           {selectingFiles && <Button type="button" onClick={onPreview} disabled={!cleanCsv || previewing}>
+             {previewing && <LoaderCircle className="mr-2 size-4 animate-spin" aria-hidden="true" />}
+             {previewing ? "Previewing…" : "Preview import"}
            </Button>}
 
         </DialogFooter>
