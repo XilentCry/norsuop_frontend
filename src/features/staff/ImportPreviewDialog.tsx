@@ -101,7 +101,10 @@ export function ImportPreviewDialog({
 
         <DialogFooter className="border-t bg-muted/20 px-6 pb-6 pt-4 sm:px-8">
           <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          {confirming && <><Button type="button" variant="outline" onClick={onBack} disabled={stage === "importing"}>Back / Edit files</Button><Button type="button" onClick={onConfirm} disabled={stage === "importing" || selectedCount === 0}>{stage === "importing" ? "Importing…" : `Confirm import (${selectedCount})`}</Button></>}
+          {confirming && <><Button type="button" variant="outline" onClick={onBack} disabled={stage === "importing"}>Back / Edit files</Button><Button type="button" onClick={onConfirm} disabled={stage === "importing" || selectedCount === 0}>
+            {stage === "importing" && <LoaderCircle className="mr-2 size-4 animate-spin" aria-hidden="true" />}
+            {stage === "importing" ? "Importing…" : `Confirm import (${selectedCount})`}
+          </Button></>}
            {selectingFiles && <Button type="button" onClick={onPreview} disabled={!cleanCsv || stage === "previewing"}>
              {stage === "previewing" && <LoaderCircle className="mr-2 size-4 animate-spin" aria-hidden="true" />}
              {stage === "previewing" ? "Previewing…" : "Preview import"}

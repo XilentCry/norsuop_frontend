@@ -374,6 +374,10 @@ export function StaffRequestDetailPage() {
     ? String(formInput.payment_detail_option.id)
     : "";
   const paymentDetailLabel = formInput?.payment_detail_option?.payment_desc ?? "N/A";
+  const requestNoteValue = formInput?.note?.note || (
+    formInput?.payment_detail_option ? "" : formInput?.note?.source_text || ""
+  );
+  const requestNoteDisplayValue = requestNoteValue.replace(/\s+/g, " ").trim();
 
   const [emailSubject, setEmailSubject] = useState("");
   const [emailRecipientName, setEmailRecipientName] = useState("");
@@ -1112,17 +1116,17 @@ export function StaffRequestDetailPage() {
               </CardContent>
             </Card>
 
-            {/* Request Note */}
+            {/* Request / Staff Note */}
             <Card className="shadow-sm">
               <CardHeader className="flex flex-row items-center justify-between border-b pb-4">
-                <div><CardTitle className="text-base font-semibold">Request Note</CardTitle><CardDescription className="text-xs">Additional payment details for this request</CardDescription></div>
-                {canEditNote && !isEditingNote && <Button variant="ghost" size="icon" onClick={() => { setNoteDraft(formInput.note?.note || formInput.note?.source_text || ""); setIsEditingNote(true); }} aria-label="Edit request note"><Edit2 className="h-4 w-4" /></Button>}
+                <div><CardTitle className="text-base font-semibold">Staff Note</CardTitle><CardDescription className="text-xs">Additional payment details for this request</CardDescription></div>
+                {canEditNote && !isEditingNote && <Button variant="ghost" size="icon" onClick={() => { setNoteDraft(requestNoteValue); setIsEditingNote(true); }} aria-label="Edit request note"><Edit2 className="h-4 w-4" /></Button>}
               </CardHeader>
               <CardContent className="pt-4">
                 {isEditingNote ? <form onSubmit={(e) => { e.preventDefault(); updateNoteMutation.mutate({ id: formInput.id, note: noteDraft }); }} className="space-y-3">
                   <Textarea value={noteDraft} onChange={(e) => setNoteDraft(e.target.value)} rows={6} maxLength={10000} placeholder="Add a note" />
                   <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setIsEditingNote(false)}>Cancel</Button><Button type="submit" disabled={updateNoteMutation.isPending}>{updateNoteMutation.isPending ? "Saving..." : "Save Note"}</Button></div>
-                </form> : <ReadOnlyRow label="Note" value={formInput.note?.note || formInput.note?.source_text || null} stacked />}
+                </form> : <ReadOnlyRow label="" value={requestNoteDisplayValue || null} stacked />}
               </CardContent>
             </Card>
 
