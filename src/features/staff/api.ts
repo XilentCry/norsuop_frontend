@@ -258,24 +258,71 @@ export type OrderOfPaymentImportResult = {
   details: OrderOfPaymentImportDetail[];
 };
 
-export async function importOrderOfPaymentCsv(
+export type OrderOfPaymentImportStatus = "queued" | "processing" | "completed" | "failed" | "cancelled";
+
+export type OrderOfPaymentImportBatch = {
+  id: string;
+  status: OrderOfPaymentImportStatus;
+  operation: "preview" | "commit";
+  progress?: { total: number; processed: number };
+  total?: number;
+  processed?: number;
+  imported?: number;
+  updated?: number;
+  skipped?: number;
+  duplicates?: number;
+  unmatched?: number;
+  result?: OrderOfPaymentImportResult | null;
+  error?: string | null;
+  error_message?: string | null;
+};
+
+export type CreateOrderOfPaymentImportResponse = {
+  message: string;
+  data: OrderOfPaymentImportBatch;
+};
+
+export async function createOrderOfPaymentImport(
   cleanDataFile: File,
-  responsesFile?: File,
-  dryRun = false,
+  responsesFile: File | undefined,
+  operation: "preview" | "commit",
   selectedReferences?: string[],
 ) {
   const form = new FormData();
   form.append("clean_data_file", cleanDataFile);
   if (responsesFile) form.append("responses_file", responsesFile);
-  // Laravel's boolean validator accepts 0/1 for multipart form fields.
-  form.append("dry_run", dryRun ? "1" : "0");
-  if (selectedReferences) {
-    form.append("selected_references_json", JSON.stringify(selectedReferences));
-  }
-  return api<{ message: string; data: OrderOfPaymentImportResult }>("/api/v1/staff/requests/import", {
+  form.append("dry_run", operation === "preview" ? "1" : "0");
+  if (selectedReferences) form.append("selected_references_json", JSON.stringify(selectedReferences));
+  return api<CreateOrderOfPaymentImportResponse>("/api/v1/staff/requests/import", {
     method: "POST",
     body: form,
   });
+}
+
+export function getOrderOfPaymentImport(batchId: string, signal?: AbortSignal) {
+  return api<{ message?: string; data: OrderOfPaymentImportBatch }>(
+    `/api/v1/staff/requests/imports/${encodeURIComponent(batchId)}`,
+    { signal },
+    15_000,
+  );
+}
+
+export function cancelOrderOfPaymentImport(batchId: string) {
+  return api<{ message?: string }>(
+    `/api/v1/staff/requests/imports/${encodeURIComponent(batchId)}/cancel`,
+    { method: "POST" },
+    15_000,
+  );
+}
+
+/** @deprecated Use createOrderOfPaymentImport; retained for non-batch clients. */
+export function importOrderOfPaymentCsv(
+  cleanDataFile: File,
+  responsesFile?: File,
+  dryRun = false,
+  selectedReferences?: string[],
+) {
+  return createOrderOfPaymentImport(cleanDataFile, responsesFile, dryRun ? "preview" : "commit", selectedReferences);
 }
 
 export function deleteStaffRequest(id: number) {
@@ -291,6 +338,7 @@ export type EmailRecipient = {
   firstname_or_office: string;
   middlename_or_project?: string | null;
   lastname_or_agency: string;
+  amount?: string | number;
   staff_input?: {
     id: number;
     status: string;
@@ -311,7 +359,7 @@ export function bulkEmailOp(
     note?: string;
   }
 ) {
-  return api(`/api/v1/staff/requests/bulk-email-op`, {
+  return api<{ message?: string }>(`/api/v1/staff/requests/bulk-email-op`, {
     method: "POST",
     body: JSON.stringify(payload),
   }, 120000);
