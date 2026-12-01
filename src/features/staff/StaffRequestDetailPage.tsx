@@ -215,6 +215,9 @@ const escapeHtml = (value: string) =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
 
+const referenceDocumentLabel = (document: SupportingDocument) =>
+  document.external_url ? "Google Drive Link" : document.original_filename;
+
 const buildEmailPreviewHtml = (
   formInput: FormInput,
   recipientName: string,
@@ -1287,11 +1290,20 @@ export function StaffRequestDetailPage() {
                     <div className="space-y-1.5">
                       <label className="text-sm font-medium text-foreground">Reference Document</label>
                       <Select value={processData.ref_document_id} onValueChange={(v) => setProcessData({ ...processData, ref_document_id: v ?? "" })}>
-                        <SelectTrigger><SelectValue placeholder="Select Reference Document (Optional)" /></SelectTrigger>
-                        <SelectContent>
+<SelectTrigger>
+                           {(() => {
+                             const selectedDocument = supportingDocuments.find(
+                               (document) => String(document.id) === processData.ref_document_id,
+                             );
+                             return selectedDocument
+                               ? referenceDocumentLabel(selectedDocument)
+                               : <SelectValue placeholder="Select Reference Document (Optional)" />;
+                           })()}
+                         </SelectTrigger>
+                         <SelectContent>
                           <SelectItem value="">None</SelectItem>
                           {supportingDocuments.map((doc) => (
-                            <SelectItem key={doc.id} value={String(doc.id)}>{doc.original_filename}</SelectItem>
+                            <SelectItem key={doc.id} value={String(doc.id)}>{referenceDocumentLabel(doc)}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -1367,11 +1379,20 @@ export function StaffRequestDetailPage() {
                       <div className="space-y-1.5">
                         <label className="text-sm font-medium text-foreground">Reference Document</label>
                         <Select value={staffInputData.ref_document_id} onValueChange={(v) => setStaffInputData({ ...staffInputData, ref_document_id: v ?? "" })}>
-                          <SelectTrigger><SelectValue placeholder="Select Reference Document (Optional)" /></SelectTrigger>
-                          <SelectContent>
+<SelectTrigger>
+                             {(() => {
+                               const selectedDocument = supportingDocuments.find(
+                                 (document) => String(document.id) === staffInputData.ref_document_id,
+                               );
+                               return selectedDocument
+                                 ? referenceDocumentLabel(selectedDocument)
+                                 : <SelectValue placeholder="Select Reference Document (Optional)" />;
+                             })()}
+                           </SelectTrigger>
+                           <SelectContent>
                             <SelectItem value="">None</SelectItem>
                             {supportingDocuments.map((doc) => (
-                              <SelectItem key={doc.id} value={String(doc.id)}>{doc.original_filename}</SelectItem>
+                              <SelectItem key={doc.id} value={String(doc.id)}>{referenceDocumentLabel(doc)}</SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
@@ -1431,7 +1452,10 @@ export function StaffRequestDetailPage() {
                   ) : (
                     <div className="space-y-3">
                       <ReadOnlyRow label="Bank Account" value={staffInput.bank_account ? `${staffInput.bank_account.fund_cluster} - ${staffInput.bank_account.account_name} - ${staffInput.bank_account.bank_name} (${staffInput.bank_account.account_num})` : "N/A"} />
-                      <ReadOnlyRow label="Reference Document" value={staffInput.reference_document?.original_filename ?? "N/A"} />
+                      <ReadOnlyRow
+                        label="Reference Document"
+                        value={staffInput.reference_document ? referenceDocumentLabel(staffInput.reference_document) : "N/A"}
+                      />
                       <ReadOnlyRow label="Reference Date" value={staffInput.ref_date ? formatDateOnly(staffInput.ref_date) : "N/A"} />
                       <ReadOnlyRow label="UACS" value={staffInput.uacs ? `${staffInput.uacs.uacs_object_code} - ${staffInput.uacs.account_title}` : "N/A"} />
                       <ReadOnlyRow label="Status" value={rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1)} valueClass="font-medium" />
