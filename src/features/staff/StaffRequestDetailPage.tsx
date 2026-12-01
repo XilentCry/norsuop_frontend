@@ -65,6 +65,7 @@ import {
   processStaffRequest,
   updateStaffProcessing,
   updateStaffDetails,
+  updateStaffRequestNote,
   searchOpStudents,
   linkOpStudent,
   createAndLinkOpStudent,
@@ -80,6 +81,7 @@ import {
   type CreateStudentPayload,
 } from "./api";
 import { toast } from "sonner";
+import { useCurrentUser } from "../auth/queries";
 
 interface FormInput {
   id: number;
@@ -106,6 +108,7 @@ interface FormInput {
   student: StaffStudent | null;
   course: { id: number; course_code: string; course_desc: string; course_college: string } | null;
   academic_term: number | null;
+  note: { id: number; form_input_id: number; note: string | null; source_text: string | null } | null;
 }
 
 interface StaffInputData {
@@ -119,6 +122,7 @@ interface StaffInputData {
   purpose: string | null;
   or_no: string | null;
   or_date: string | null;
+  processed_at: string | null;
   emailed_at: string | null;
 }
 
@@ -171,7 +175,12 @@ const formatDateTime = (value: string) => {
   });
 };
 
-const formatDateOnly = (value: string) => {
+  const formatProcessedDate = (value: string) => {
+    if (/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) return formatDateOnly(value);
+    return formatDateTime(value);
+  };
+
+  const formatDateOnly = (value: string) => {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleDateString("en-US", {
@@ -207,6 +216,9 @@ const escapeHtml = (value: string) =>
     .replace(/>/g, ">")
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#039;");
+
+const referenceDocumentLabel = (document: SupportingDocument) =>
+  document.external_url ? "Google Drive Link" : document.original_filename;
 
 const buildEmailPreviewHtml = (
   formInput: FormInput,
@@ -254,14 +266,18 @@ const SearchableSelect = ({
   options: Array<{ value: string; label: string }>;
   onChange: (value: string) => void;
 }) => {
-  const selectedLabel = options.find((option) => option.value === value)?.label ?? "";
+  const selectOptions = [{ value: "__none__", label: "N/A" }, ...options];
+  const selectedLabel = value
+    ? selectOptions.find((option) => option.value === value)?.label ?? "N/A"
+    : "N/A";
 
   return (
     <Combobox
-      items={options}
+      items={selectOptions}
       value={selectedLabel}
       onValueChange={(label) => {
-        onChange(options.find((option) => option.label === label)?.value ?? "");
+        const selected = selectOptions.find((option) => option.label === label);
+        onChange(selected?.value === "__none__" ? "" : selected?.value ?? "");
       }}
     >
       <ComboboxInput
@@ -326,6 +342,8 @@ export function StaffRequestDetailPage() {
   });
 
   const pageData = data as PageData | undefined;
+  const { data: authData } = useCurrentUser();
+  const canEditNote = authData?.data?.role === "staff" || authData?.data?.role === "admin";
   const formInput = pageData?.data;
   const bankAccounts = pageData?.bankAccounts ?? [];
   const uacsList = pageData?.uacsList ?? [];
@@ -342,6 +360,8 @@ export function StaffRequestDetailPage() {
   const [isEditingStaffInput, setIsEditingStaffInput] = useState(false);
   const [isEditingOr, setIsEditingOr] = useState(false);
   const [isEditingPaymentInfo, setIsEditingPaymentInfo] = useState(false);
+  const [isEditingNote, setIsEditingNote] = useState(false);
+  const [noteDraft, setNoteDraft] = useState("");
   const [isProcessing, setIsProcessing] = useState(false);
   const [isEmailPreviewOpen, setIsEmailPreviewOpen] = useState(false);
   const [isStudentMatchOpen, setIsStudentMatchOpen] = useState(false);
@@ -373,6 +393,17 @@ export function StaffRequestDetailPage() {
   const [deleteTargetId, setDeleteTargetId] = useState<number | null>(null);
   const [documentAction, setDocumentAction] = useState<{ id: number; type: "view" | "download" } | null>(null);
 
+  // The loaded payment option relationship is authoritative. A note's source
+  // text may legitimately match a canonical payment option description.
+  const selectedPaymentOptionId = formInput?.payment_detail_option?.id
+    ? String(formInput.payment_detail_option.id)
+    : "";
+  const paymentDetailLabel = formInput?.payment_detail_option?.payment_desc ?? "N/A";
+  const requestNoteValue = formInput?.note?.note || (
+    formInput?.payment_detail_option ? "" : formInput?.note?.source_text || ""
+  );
+  const requestNoteDisplayValue = requestNoteValue.replace(/\s+/g, " ").trim();
+
   const [emailSubject, setEmailSubject] = useState("");
   const [emailRecipientName, setEmailRecipientName] = useState("");
   const [emailNote, setEmailNote] = useState("");
@@ -402,9 +433,7 @@ export function StaffRequestDetailPage() {
     contact_num: formInput?.contact_num ?? "",
     address: formInput?.address ?? "",
     amount: String(formInput?.amount ?? ""),
-    payment_detail_option_id: formInput?.payment_detail_option?.id
-      ? String(formInput.payment_detail_option.id)
-      : "",
+    payment_detail_option_id: selectedPaymentOptionId,
     course_id: formInput?.course?.id ? String(formInput.course.id) : "",
     new_payment_option: "",
   });
@@ -415,9 +444,7 @@ export function StaffRequestDetailPage() {
     submission_date: string;
   }>({
     membership_id: formInput?.membership?.id ? String(formInput.membership.id) : "",
-    payment_detail_option_id: formInput?.payment_detail_option?.id
-      ? String(formInput.payment_detail_option.id)
-      : "",
+    payment_detail_option_id: selectedPaymentOptionId,
     submission_date: formInput?.created_at ? formInput.created_at.split("T")[0] : "",
   });
 
@@ -434,9 +461,7 @@ export function StaffRequestDetailPage() {
         contact_num: formInput.contact_num ?? "",
         address: formInput.address ?? "",
         amount: String(formInput.amount ?? ""),
-        payment_detail_option_id: formInput.payment_detail_option?.id
-          ? String(formInput.payment_detail_option.id)
-          : "",
+         payment_detail_option_id: selectedPaymentOptionId,
         course_id: formInput.course?.id ? String(formInput.course.id) : "",
         new_payment_option: "",
       });
@@ -448,9 +473,7 @@ export function StaffRequestDetailPage() {
     if (formInput) {
       setPaymentInfoData({
         membership_id: formInput.membership?.id ? String(formInput.membership.id) : "",
-        payment_detail_option_id: formInput.payment_detail_option?.id
-          ? String(formInput.payment_detail_option.id)
-          : "",
+         payment_detail_option_id: selectedPaymentOptionId,
         submission_date: formInput.created_at ? formInput.created_at.split("T")[0] : "",
       });
     }
@@ -541,6 +564,12 @@ export function StaffRequestDetailPage() {
       setIsEditingStaffInput(false);
       toast.success('Processing record updated successfully.');
     },
+  });
+
+  const updateNoteMutation = useMutation({
+    mutationFn: ({ id, note }: { id: number; note: string }) => updateStaffRequestNote(id, note),
+    onSuccess: () => { refetch(); setIsEditingNote(false); toast.success("Request note saved successfully."); },
+    onError: (error) => toast.error("Failed to save note: " + (error as Error).message),
   });
 
   const updateDetailsMutation = useMutation({
@@ -1088,11 +1117,11 @@ export function StaffRequestDetailPage() {
                         </Select>
                       </div>
                       <div className="space-y-1.5">
-                        <label className="text-sm font-medium text-foreground">Payment Option <span className="text-red-500">*</span></label>
+                        <label className="text-sm font-medium text-foreground">Payment Detail <span className="text-red-500">*</span></label>
                         <SearchableSelect
-                          value={paymentInfoData.payment_detail_option_id}
-                          placeholder="Select Payment Option"
-                          searchPlaceholder="Search payment option..."
+                           value={paymentInfoData.payment_detail_option_id}
+                           placeholder={paymentInfoData.payment_detail_option_id ? "Select Payment Detail" : "N/A"}
+                          searchPlaceholder="Search payment detail..."
                           options={paymentOptions.map((option) => ({
                             value: String(option.id),
                             label: option.payment_desc,
@@ -1131,11 +1160,25 @@ export function StaffRequestDetailPage() {
                       value={formInput.membership ? `${formInput.membership.member_code} - ${formInput.membership.member_desc}` : "N/A"}
                     />
                     <ReadOnlyRow
-                      label="Payment Option"
-                      value={formInput.payment_detail_option?.payment_desc ?? "N/A"}
+                      label="Payment Detail"
+                      value={paymentDetailLabel}
                     />
                   </div>
                 )}
+              </CardContent>
+            </Card>
+
+            {/* Request / Staff Note */}
+            <Card className="shadow-sm">
+              <CardHeader className="flex flex-row items-center justify-between border-b pb-4">
+                <div><CardTitle className="text-base font-semibold">Staff Note</CardTitle><CardDescription className="text-xs">Additional payment details for this request</CardDescription></div>
+                {canEditNote && !isEditingNote && <Button variant="ghost" size="icon" onClick={() => { setNoteDraft(requestNoteValue); setIsEditingNote(true); }} aria-label="Edit request note"><Edit2 className="h-4 w-4" /></Button>}
+              </CardHeader>
+              <CardContent className="pt-4">
+                {isEditingNote ? <form onSubmit={(e) => { e.preventDefault(); updateNoteMutation.mutate({ id: formInput.id, note: noteDraft }); }} className="space-y-3">
+                  <Textarea value={noteDraft} onChange={(e) => setNoteDraft(e.target.value)} rows={6} maxLength={10000} placeholder="Add a note" />
+                  <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => setIsEditingNote(false)}>Cancel</Button><Button type="submit" disabled={updateNoteMutation.isPending}>{updateNoteMutation.isPending ? "Saving..." : "Save Note"}</Button></div>
+                </form> : <ReadOnlyRow label="" value={requestNoteDisplayValue || null} stacked />}
               </CardContent>
             </Card>
 
@@ -1165,29 +1208,35 @@ export function StaffRequestDetailPage() {
                             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
                             <path d="M14 2v6h6" />
                           </svg>
-                          <TooltipProvider delay={150}>
-                            <Tooltip>
-                              <TooltipTrigger
-                                render={
-                                  <a
-                                     href="#download-document"
-                                     onClick={(event) => {
-                                       event.preventDefault();
-                                       void handleDocumentAction(document.id, "download");
-                                     }}
-                                     className="block max-w-65 min-w-0 truncate text-blue-600 hover:underline"
-                                   >
-                                     {document.original_filename}
-                                   </a>
-                                }
-                              >
-                                {document.original_filename}
-                              </TooltipTrigger>
-                              <TooltipContent side="top" align="start" className="max-w-sm break-all">
-                                {document.original_filename}
-                              </TooltipContent>
-                            </Tooltip>
-                          </TooltipProvider>
+                           <TooltipProvider delay={150}>
+                             <Tooltip>
+                               <TooltipTrigger
+                                 render={
+                                   document.external_url ? (
+                                     <a href={document.external_url} target="_blank" rel="noopener noreferrer" className="block max-w-65 min-w-0 truncate text-blue-600 hover:underline">
+                                       {document.original_filename}
+                                     </a>
+                                   ) : (
+                                     <a
+                                       href="#download-document"
+                                       onClick={(event) => {
+                                         event.preventDefault();
+                                         void handleDocumentAction(document.id, "download");
+                                       }}
+                                       className="block max-w-65 min-w-0 truncate text-blue-600 hover:underline"
+                                     >
+                                       {document.original_filename}
+                                     </a>
+                                   )
+                                 }
+                               >
+                                 {document.original_filename}
+                               </TooltipTrigger>
+                               <TooltipContent side="top" align="start" className="max-w-sm break-all">
+                                 {document.original_filename}
+                               </TooltipContent>
+                             </Tooltip>
+                           </TooltipProvider>
                           <Badge variant="secondary" className="text-[10px]">
                             {document.file_extension?.toUpperCase() ?? "FILE"}
                           </Badge>
@@ -1196,24 +1245,26 @@ export function StaffRequestDetailPage() {
                           <span className="text-xs text-muted-foreground">
                             {document.formatted_file_size ?? formatFileSize(document.file_size)}
                           </span>
-                           <button
-                             type="button"
-                             onClick={() => void handleDocumentAction(document.id, "view")}
-                             disabled={documentAction?.id === document.id}
-                             className="flex h-8 w-8 items-center justify-center rounded-full border border-blue-200 text-blue-600 hover:bg-blue-50 disabled:opacity-50"
-                             title="View"
-                           >
-                             <Eye className="h-4 w-4" />
-                           </button>
-                           <button
-                             type="button"
-                             onClick={() => void handleDocumentAction(document.id, "download")}
-                             disabled={documentAction?.id === document.id}
-                             className="flex h-8 w-8 items-center justify-center rounded-full border border-border text-foreground hover:bg-muted disabled:opacity-50"
-                             title="Download"
-                           >
-                             <Download className="h-4 w-4" />
-                           </button>
+                            {!document.external_url && <>
+                              <button
+                                type="button"
+                                onClick={() => void handleDocumentAction(document.id, "view")}
+                                disabled={documentAction?.id === document.id}
+                                className="flex h-8 w-8 items-center justify-center rounded-full border border-blue-200 text-blue-600 hover:bg-blue-50 disabled:opacity-50"
+                                title="View"
+                              >
+                                <Eye className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleDocumentAction(document.id, "download")}
+                                disabled={documentAction?.id === document.id}
+                                className="flex h-8 w-8 items-center justify-center rounded-full border border-border text-foreground hover:bg-muted disabled:opacity-50"
+                                title="Download"
+                              >
+                                <Download className="h-4 w-4" />
+                              </button>
+                            </>}
                           <TooltipProvider>
                             <Tooltip>
                               <TooltipTrigger render={
@@ -1288,11 +1339,20 @@ export function StaffRequestDetailPage() {
                     <div className="space-y-1.5">
                       <label className="text-sm font-medium text-foreground">Reference Document</label>
                       <Select value={processData.ref_document_id} onValueChange={(v) => setProcessData({ ...processData, ref_document_id: v ?? "" })}>
-                        <SelectTrigger><SelectValue placeholder="Select Reference Document (Optional)" /></SelectTrigger>
-                        <SelectContent>
+<SelectTrigger>
+                           {(() => {
+                             const selectedDocument = supportingDocuments.find(
+                               (document) => String(document.id) === processData.ref_document_id,
+                             );
+                             return selectedDocument
+                               ? referenceDocumentLabel(selectedDocument)
+                               : <SelectValue placeholder="Select Reference Document (Optional)" />;
+                           })()}
+                         </SelectTrigger>
+                         <SelectContent>
                           <SelectItem value="">None</SelectItem>
                           {supportingDocuments.map((doc) => (
-                            <SelectItem key={doc.id} value={String(doc.id)}>{doc.original_filename}</SelectItem>
+                            <SelectItem key={doc.id} value={String(doc.id)}>{referenceDocumentLabel(doc)}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -1315,7 +1375,7 @@ export function StaffRequestDetailPage() {
                         searchPlaceholder="Search UACS code or account title..."
                         options={uacsList.map((u) => ({
                           value: String(u.id),
-                          label: `${u.uacs_sub_object_code ? `${u.uacs_object_code}-${u.uacs_sub_object_code}` : u.uacs_object_code} - ${u.account_title}`,
+                          label: `${u.uacs_object_code} - ${u.account_title}`,
                         }))}
                         onChange={(value) => setProcessData({ ...processData, uacs_id: value })}
                       />
@@ -1368,11 +1428,20 @@ export function StaffRequestDetailPage() {
                       <div className="space-y-1.5">
                         <label className="text-sm font-medium text-foreground">Reference Document</label>
                         <Select value={staffInputData.ref_document_id} onValueChange={(v) => setStaffInputData({ ...staffInputData, ref_document_id: v ?? "" })}>
-                          <SelectTrigger><SelectValue placeholder="Select Reference Document (Optional)" /></SelectTrigger>
-                          <SelectContent>
+<SelectTrigger>
+                             {(() => {
+                               const selectedDocument = supportingDocuments.find(
+                                 (document) => String(document.id) === staffInputData.ref_document_id,
+                               );
+                               return selectedDocument
+                                 ? referenceDocumentLabel(selectedDocument)
+                                 : <SelectValue placeholder="Select Reference Document (Optional)" />;
+                             })()}
+                           </SelectTrigger>
+                           <SelectContent>
                             <SelectItem value="">None</SelectItem>
                             {supportingDocuments.map((doc) => (
-                              <SelectItem key={doc.id} value={String(doc.id)}>{doc.original_filename}</SelectItem>
+                              <SelectItem key={doc.id} value={String(doc.id)}>{referenceDocumentLabel(doc)}</SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
@@ -1395,7 +1464,7 @@ export function StaffRequestDetailPage() {
                           searchPlaceholder="Search UACS code or account title..."
                           options={uacsList.map((u) => ({
                             value: String(u.id),
-                            label: `${u.uacs_sub_object_code ? `${u.uacs_object_code}-${u.uacs_sub_object_code}` : u.uacs_object_code} - ${u.account_title}`,
+                            label: `${u.uacs_object_code} - ${u.account_title}`,
                           }))}
                           onChange={(value) => setStaffInputData({ ...staffInputData, uacs_id: value })}
                         />
@@ -1432,13 +1501,16 @@ export function StaffRequestDetailPage() {
                   ) : (
                     <div className="space-y-3">
                       <ReadOnlyRow label="Bank Account" value={staffInput.bank_account ? `${staffInput.bank_account.fund_cluster} - ${staffInput.bank_account.account_name} - ${staffInput.bank_account.bank_name} (${staffInput.bank_account.account_num})` : "N/A"} />
-                      <ReadOnlyRow label="Reference Document" value={staffInput.reference_document?.original_filename ?? "N/A"} />
+                      <ReadOnlyRow
+                        label="Reference Document"
+                        value={staffInput.reference_document ? referenceDocumentLabel(staffInput.reference_document) : "N/A"}
+                      />
                       <ReadOnlyRow label="Reference Date" value={staffInput.ref_date ? formatDateOnly(staffInput.ref_date) : "N/A"} />
-                      <ReadOnlyRow label="UACS" value={staffInput.uacs ? `${staffInput.uacs.uacs_sub_object_code ? `${staffInput.uacs.uacs_object_code}-${staffInput.uacs.uacs_sub_object_code}` : staffInput.uacs.uacs_object_code} - ${staffInput.uacs.account_title}` : "N/A"} />
+                      <ReadOnlyRow label="UACS" value={staffInput.uacs ? `${staffInput.uacs.uacs_object_code} - ${staffInput.uacs.account_title}` : "N/A"} />
                       <ReadOnlyRow label="Status" value={rawStatus.charAt(0).toUpperCase() + rawStatus.slice(1)} valueClass="font-medium" />
-                      <ReadOnlyRow label="Purpose" value={staffInput.purpose ?? "N/A"} stacked />
+                      <ReadOnlyRow label="Purpose" value={staffInput.purpose ?? "N/A"} />
                       <ReadOnlyRow label="Processed By" value="Staff User" />
-                      <ReadOnlyRow label="Processed Date" value={staffInput.created_at ? formatDateTime(staffInput.created_at) : "N/A"} />
+                      <ReadOnlyRow label="Processed Date" value={staffInput.processed_at ? formatProcessedDate(staffInput.processed_at) : staffInput.created_at ? formatDateTime(staffInput.created_at) : "N/A"} />
                     </div>
                   )
                 ) : (
@@ -1710,7 +1782,7 @@ export function StaffRequestDetailPage() {
                         onClick={() => linkStudentMutation.mutate({ id: formInput.id, student_id: student.id })}
                         disabled={linkStudentMutation.isPending}
                       >
-                        {student.full_name} \u2014 <span className="font-mono">{student.student_number}</span>
+                        {student.full_name} — <span className="font-mono">{student.student_number}</span>
                       </Button>
                     ))}
                   </div>

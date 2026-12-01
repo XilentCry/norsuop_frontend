@@ -115,6 +115,7 @@ export interface RequestTableProps<T extends { id: number | string }> {
   onSortChange?: (sort: string, direction: "asc" | "desc") => void;
   onReload?: () => void;
   reloadCooldown?: number;
+  filterActions?: React.ReactNode;
 }
 
 export const STATUS_COLORS = {
@@ -253,6 +254,7 @@ export default function RequestTable<T extends { id: number | string }>({
   onSortChange,
   onReload,
   reloadCooldown = 5000,
+  filterActions,
 }: RequestTableProps<T>) {
   const [isNavigating, setIsNavigating] = React.useState(false);
   const [isReloading, setIsReloading] = React.useState(false);
@@ -420,8 +422,8 @@ export default function RequestTable<T extends { id: number | string }>({
                 />
               </div>
 
-              <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-3">
-                <label className="text-xs font-medium text-muted-foreground">Date Range</label>
+<div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-2">
+                 <label className="text-xs font-medium text-muted-foreground">Date Range</label>
                 <div className="flex h-10 min-w-0 items-center overflow-hidden rounded-lg border border-input bg-transparent focus-within:ring-2 focus-within:ring-ring/50">
                   <input
                     id="rt-date-from"
@@ -443,15 +445,15 @@ export default function RequestTable<T extends { id: number | string }>({
                 </div>
               </div>
 
-              <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-4">
-                <span className="invisible block text-xs font-medium" aria-hidden="true">
-                  Actions
-                </span>
-                <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3">
-                  <Button type="submit" className="h-10 min-w-0 w-full gap-2 overflow-hidden rounded-lg bg-[#0062cc] text-white hover:bg-[#0055b3] dark:bg-[#0062cc] dark:text-white dark:hover:bg-[#0055b3]">
-                  <Filter className="h-4 w-4 shrink-0" />
-                  <span className="truncate">Filter</span>
-                </Button>
+<div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-5">
+                  <span className="invisible block text-xs font-medium" aria-hidden="true">
+                    Import
+                 </span>
+                 <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-4">
+                   <Button type="submit" className="h-10 min-w-0 w-full gap-2 overflow-hidden rounded-lg bg-[#0062cc] text-white hover:bg-[#0055b3] dark:bg-[#0062cc] dark:text-white dark:hover:bg-[#0055b3]">
+                   <Filter className="h-4 w-4 shrink-0" />
+                   <span className="truncate">Filter</span>
+                 </Button>
                 {onReload && (
                   <Button
                     type="button"
@@ -479,10 +481,11 @@ export default function RequestTable<T extends { id: number | string }>({
                     )}
                   </Button>
                 )}
-                <Button type="button" variant="outline" className="h-10 min-w-0 w-full overflow-hidden rounded-lg px-2 sm:px-3" onClick={onFilterReset}>
-                  <span className="truncate">Clear Filter</span>
-                </Button>
-                </div>
+                 <Button type="button" variant="outline" className="h-10 min-w-0 w-full overflow-hidden rounded-lg px-2 sm:px-3" onClick={onFilterReset}>
+                    <span className="truncate">Clear Filter</span>
+                  </Button>
+                  {filterActions}
+                 </div>
               </div>
             </div>
           </form>

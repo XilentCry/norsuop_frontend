@@ -18,6 +18,7 @@ export type OpOptions = {
     courses: Option[];
     academicTerms: Option[];
     collegeOffices: Option[];
+    positionDesignations: Option[];
   };
 };
 export type OpSubmission = {

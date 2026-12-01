@@ -12,6 +12,7 @@ export type CashierFormInput = {
   office_or_college?: string;
   membership?: { member_desc?: string; member_code?: string };
   payment_detail_option?: { payment_desc?: string };
+  note?: { note?: string | null; source_text?: string | null } | null;
   course?: { course_code?: string; course_desc?: string };
 };
 

@@ -1,11 +1,13 @@
 import { useState, useTransition, useMemo } from "react";
 import { Link } from "react-router";
-import { Inbox, FileText, Eye, Pencil, Trash2 } from "lucide-react";
+import { Inbox, FileText, Eye, Pencil, Trash2, Upload } from "lucide-react";
 import { ApiError } from "../../api/client";
 import { useStaffRequests } from "./queries";
 import { useDeleteStaffRequest } from "./mutations";
 import { useCurrentUser } from "../auth/queries";
 import type { StaffFilters, StaffRequest } from "./api";
+import { importOrderOfPaymentCsv } from "./api";
+import { ImportPreviewDialog } from "./ImportPreviewDialog";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -89,11 +91,18 @@ export function StaffRequestsPage() {
 
   const query = useStaffRequests(activeFilters);
   const { data: authData } = useCurrentUser();
-  const isAdmin = authData?.data?.role === "admin";
+  const role = authData?.data?.role;
+  const canImport = role === "staff" || role === "admin";
+  const [isImportDialogOpen, setIsImportDialogOpen] = useState(false);
+  const isAdmin = role === "admin";
 
   const deleteMutation = useDeleteStaffRequest();
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; ref: string } | null>(null);
-  const [isEmailModalOpen, setIsEmailModalOpen] = useState(false);
+  const [cleanCsv, setCleanCsv] = useState<File | null>(null);
+  const [responsesCsv, setResponsesCsv] = useState<File | null>(null);
+  const [importStage, setImportStage] = useState<"idle" | "previewing" | "previewed" | "importing">("idle");
+  const [previewResult, setPreviewResult] = useState<Awaited<ReturnType<typeof importOrderOfPaymentCsv>>["data"] | null>(null);
+  const [selectedReferences, setSelectedReferences] = useState<Set<string>>(new Set());
 
   const handleDeleteClick = (id: number, referenceNumber: string) => {
     setDeleteTarget({ id, ref: referenceNumber });
@@ -152,6 +161,43 @@ export function StaffRequestsPage() {
     query.refetch();
   };
 
+  const resetImportState = () => {
+    setCleanCsv(null);
+    setResponsesCsv(null);
+    setPreviewResult(null);
+    setSelectedReferences(new Set());
+    setImportStage("idle");
+  };
+
+  const handlePreview = async () => {
+    if (!cleanCsv) return;
+    setImportStage("previewing");
+    try {
+      const result = await importOrderOfPaymentCsv(cleanCsv, responsesCsv ?? undefined, true);
+      setPreviewResult(result.data);
+      setSelectedReferences(new Set(result.data.details.filter((detail) => detail.selectable && detail.reference_number).map((detail) => detail.reference_number!)));
+      setImportStage("previewed");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Preview failed");
+      setImportStage("idle");
+    }
+  };
+
+  const handleImport = async () => {
+    if (!cleanCsv || !previewResult || selectedReferences.size === 0) return;
+    setImportStage("importing");
+    try {
+      const result = await importOrderOfPaymentCsv(cleanCsv, responsesCsv ?? undefined, false, [...selectedReferences]);
+      toast.success(`Import complete: ${result.data.imported} imported, ${result.data.updated} updated, ${result.data.skipped} skipped.`);
+      resetImportState();
+      setIsImportDialogOpen(false);
+      await query.refetch();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Import failed");
+      setImportStage("previewed");
+    }
+  };
+
   const handleSearchChange = (value: string) => {
     setSearchInput(value);
   };
@@ -187,8 +233,8 @@ export function StaffRequestsPage() {
     {
       header: "Name",
       sortable: "firstname_or_office",
-      width: "180px",
-      render: (req: any) => {
+      width: "200px",
+      render: (req: StaffRequest) => {
         const payorName = formatPayorName(req);
         return (
           <div className="min-w-0">
@@ -223,19 +269,19 @@ export function StaffRequestsPage() {
     {
       header: "Status",
       sortable: "status",
-      width: "130px",
-      align: "left" as const,
-      render: (req: any) => {
-        const status = req.staff_input?.status ?? "unprocessed";
+      width: "140px",
+       align: "left" as const,
+       render: (req: StaffRequest) => {
+         const status = req.staff_input?.status ?? "unprocessed";
         return <StatusBadge status={status} />;
       },
     },
     {
       header: "Date Submitted",
       sortable: "created_at",
-      width: "200px",
-      align: "left" as const,
-      render: (req: any) => <span className="text-xs text-muted-foreground whitespace-nowrap">{formatDate(req.created_at)}</span>,
+      width: "160px",
+       align: "left" as const,
+       render: (req: StaffRequest) => <span className="text-xs text-muted-foreground whitespace-nowrap">{formatDate(req.created_at)}</span>,
     },
   ], []);
 
@@ -376,8 +422,27 @@ export function StaffRequestsPage() {
         actionsWidth="100px"
         sort={activeFilters.sort}
         direction={activeFilters.direction}
-        onSortChange={handleSortChange}
-      />
+         onSortChange={handleSortChange}
+          filterActions={canImport ? (
+            <>
+              <Button type="button" onClick={() => setIsImportDialogOpen(true)} className="h-10 min-w-0 w-full gap-2 overflow-hidden rounded-lg px-2 sm:px-3"><Upload className="size-4 shrink-0" /><span className="truncate">Import CSV</span></Button>
+              <ImportPreviewDialog
+                open={isImportDialogOpen}
+                onOpenChange={(open) => { setIsImportDialogOpen(open); if (!open) resetImportState(); }}
+                stage={importStage}
+                cleanCsv={cleanCsv}
+                responsesCsv={responsesCsv}
+                previewResult={previewResult}
+                selectedCount={selectedReferences.size}
+                onCleanFileChange={(file) => { setCleanCsv(file); setPreviewResult(null); setImportStage("idle"); }}
+                onResponsesFileChange={(file) => { setResponsesCsv(file); setPreviewResult(null); setImportStage("idle"); }}
+                onPreview={() => void handlePreview()}
+                onConfirm={() => void handleImport()}
+                onBack={() => setImportStage("idle")}
+               />
+             </>
+           ) : undefined}
+       />
       <DeleteConfirmation
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}

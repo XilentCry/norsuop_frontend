@@ -273,9 +273,13 @@ export function CashierRequestDetailPage() {
                     Payment Nature / Detail
                   </span>
                   <p className="font-medium text-lg mt-0.5">
-                    {formInput?.payment_detail_option?.payment_desc ??
-                      request.payment_detail_option?.payment_desc ??
-                      "—"}
+                    {formInput?.payment_detail_option?.payment_desc &&
+                    formInput?.note?.source_text?.trim() ===
+                      formInput.payment_detail_option.payment_desc.trim()
+                      ? "—"
+                      : formInput?.payment_detail_option?.payment_desc ??
+                        request.payment_detail_option?.payment_desc ??
+                        "—"}
                   </p>
                 </div>
 

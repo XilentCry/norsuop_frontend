@@ -227,7 +227,7 @@ export function AssessmentPage() {
                     {(
                       [
                         ["first_name", "First Name", "Juan"],
-                        ["middle_name", "Middle Name", "Carlos"],
+                        ["middle_name", "Middle Name / M.I.", "Carlos"],
                         ["last_name", "Last Name", "Dela Cruz"],
                       ] as const
                     ).map(([key, label, placeholder]) => (

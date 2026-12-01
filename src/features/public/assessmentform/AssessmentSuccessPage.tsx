@@ -1,6 +1,8 @@
 import { LightModeWrapper } from "@/components/ui/LightModeWrapper";
+import { AuthMessageLayout } from "@/components/auth-message-layout";
 import { Link, useSearchParams } from "react-router";
 import {
+  AlertCircle,
   CheckCircle,
   Download,
   Hash,
@@ -24,15 +26,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { assessmentReceiptUrl } from "./resultApi";
 import { useAssessmentResult } from "./resultQueries";
 
@@ -303,32 +296,20 @@ function ResultMessage({
   message?: string;
 }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-blue-500 p-4">
-      <Dialog open>
-        <DialogContent
-          showCloseButton={false}
-          className="max-w-md border-0 bg-[#F8F9FA] text-slate-900 shadow-2xl"
+    <LightModeWrapper>
+      <AuthMessageLayout
+        icon={<AlertCircle className="size-8" />}
+        eyebrow="NOTICE"
+        title={title}
+        description={message || "Please check your submission details and try again."}
+      >
+        <Link
+          to="/assessmentform"
+          className="inline-flex h-11 items-center justify-center rounded-xl bg-blue-600 px-6 font-semibold text-white hover:bg-blue-700"
         >
-          <DialogHeader className="text-center sm:text-center">
-            <DialogTitle className="text-2xl font-bold text-blue-950">
-              {title}
-            </DialogTitle>
-            {message && (
-              <DialogDescription className="text-base text-slate-700">
-                {message}
-              </DialogDescription>
-            )}
-          </DialogHeader>
-          <DialogFooter className="justify-center sm:justify-center">
-            <Button
-              render={<Link to="/assessmentform" />}
-              className="bg-blue-700 text-white hover:bg-blue-800"
-            >
-              Submit another assessment
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </main>
+          Submit another assessment
+        </Link>
+      </AuthMessageLayout>
+    </LightModeWrapper>
   );
 }

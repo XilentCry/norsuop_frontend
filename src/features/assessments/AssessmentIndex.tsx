@@ -560,7 +560,7 @@ export function AssessmentIndex() {
                       Reference No. {sortIcon("reference_number")}
                     </button>
                   </TableHead>
-                   <TableHead>Name</TableHead>
+                   <TableHead>Name / Email</TableHead>
                    {visibleColumns.course && <TableHead>Course</TableHead>}
                   {visibleColumns.enrolledUnder && (
                     <TableHead>Enrolled Under</TableHead>

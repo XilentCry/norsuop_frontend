@@ -20,6 +20,13 @@ export type PaymentDetailOption = {
   payment_desc: string;
 };
 
+export type FormInputNote = {
+  id: number;
+  form_input_id: number;
+  note: string | null;
+  source_text: string | null;
+};
+
 export type AcademicTerm = {
   id: number;
   school_year: string;
@@ -32,6 +39,8 @@ export type SupportingDocument = {
   original_filename: string;
   file_extension?: string;
   file_size?: number;
+  external_url?: string | null;
+  storage_provider?: string;
   formatted_file_size?: string;
   mime_type?: string;
   uploaded_at?: string;
@@ -50,6 +59,7 @@ export type StaffInputData = {
   purpose?: string | null;
   or_no?: string | null;
   or_date?: string | null;
+  processed_at?: string | null;
   emailed_at?: string | null;
   bank_account?: BankAccount | null;
   uacs?: UacsItem | null;
@@ -74,6 +84,7 @@ export type StaffRequest = {
   request_type?: string;
   membership?: { id?: number; member_desc?: string; member_code?: string } | null;
   payment_detail_option?: PaymentDetailOption | null;
+  note?: FormInputNote | null;
   staff_input?: StaffInputData | null;
   staffInput?: StaffInputData | null;
 };
@@ -172,6 +183,13 @@ export function updateStaffDetails(
     body: JSON.stringify(payload),
   });
 }
+
+export function updateStaffRequestNote(id: number, note: string) {
+  return api<{ message: string; data: { form_input_id: number; note: FormInputNote } }>(
+    `/api/v1/staff/requests/${id}/note`,
+    { method: "PUT", body: JSON.stringify({ note: note || null }) },
+  );
+}
 export function searchOpStudents(q: string, signal?: AbortSignal) {
   return api<{
     students: Array<{ id: number; student_number: string; full_name: string }>;
@@ -218,6 +236,46 @@ export function emailOpRequest(
 
 export function getOpPdfUrl(id: number, format: "portrait" | "landscape" = "portrait"): string {
   return `/api/v1/staff/requests/${id}/pdf?format=${format}`;
+}
+
+export type OrderOfPaymentImportDetail = {
+  row: number;
+  reference_number?: string;
+  status: string;
+  message: string;
+  selectable: boolean;
+  reason?: string;
+  existing?: boolean;
+};
+
+export type OrderOfPaymentImportResult = {
+  imported: number;
+  updated: number;
+  skipped: number;
+  duplicates: number;
+  unmatched: number;
+  warnings: Array<Record<string, unknown>>;
+  details: OrderOfPaymentImportDetail[];
+};
+
+export async function importOrderOfPaymentCsv(
+  cleanDataFile: File,
+  responsesFile?: File,
+  dryRun = false,
+  selectedReferences?: string[],
+) {
+  const form = new FormData();
+  form.append("clean_data_file", cleanDataFile);
+  if (responsesFile) form.append("responses_file", responsesFile);
+  // Laravel's boolean validator accepts 0/1 for multipart form fields.
+  form.append("dry_run", dryRun ? "1" : "0");
+  if (selectedReferences) {
+    form.append("selected_references_json", JSON.stringify(selectedReferences));
+  }
+  return api<{ message: string; data: OrderOfPaymentImportResult }>("/api/v1/staff/requests/import", {
+    method: "POST",
+    body: form,
+  });
 }
 
 export function deleteStaffRequest(id: number) {
