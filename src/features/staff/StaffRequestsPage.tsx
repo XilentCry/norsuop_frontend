@@ -14,11 +14,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import RequestTable, { type SortOptionDef, type StatusOption } from "@/components/ui/request-table";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DeleteConfirmation } from "@/components/ui/delete-confirmation";
+import { BulkEmailModal } from "./BulkEmailModal";
 import { toast } from "sonner";
 
 const currencyFormatter = new Intl.NumberFormat("en-PH", {
   style: "currency",
   currency: "PHP",
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
 });
 
 function formatPayorName(req: {
@@ -115,6 +118,10 @@ export function StaffRequestsPage() {
         toast.error(error instanceof Error ? error.message : "Failed to delete request");
       },
     });
+  };
+
+  const handleOpenEmailModal = () => {
+    setIsEmailModalOpen(true);
   };
 
   const handleApplyFilters = (e: React.FormEvent) => {
@@ -218,37 +225,46 @@ export function StaffRequestsPage() {
       sortable: "reference_number",
       width: "160px",
       render: (req: StaffRequest) => (
-        <Link to={`/staff/requests/${req.id}`} className="font-semibold text-primary hover:underline">
+        <Link to={`/staff/requests/${req.id}`} className="font-semibold text-blue-600 hover:underline dark:text-sky-400">
           {req.reference_number}
         </Link>
       ),
     },
     {
-      header: "Payor",
+      header: "Name",
       sortable: "firstname_or_office",
       width: "200px",
       render: (req: StaffRequest) => {
         const payorName = formatPayorName(req);
         return (
           <div className="min-w-0">
-            <p className="font-medium text-foreground truncate max-w-xs">{payorName || "—"}</p>
-            <p className="text-xs text-muted-foreground truncate max-w-xs">{req.email}</p>
+            <p className="font-medium text-foreground truncate">{payorName || "—"}</p>
           </div>
         );
       },
     },
     {
+      header: "Email",
+      sortable: "email",
+      width: "220px",
+      render: (req: any) => <span className="text-xs text-muted-foreground truncate">{req.email}</span>,
+    },
+    {
       header: "Amount",
       sortable: "amount",
-      width: "160px",
+      width: "110px",
       align: "left" as const,
-      className: "pl-4 sm:pl-6",
-      headerClassName: "pl-4 sm:pl-6",
+      className: "tabular-nums",
       render: (req: StaffRequest) => (
         <span className="tabular-nums font-medium text-foreground">
           {currencyFormatter.format(Number(req.amount || 0))}
         </span>
       ),
+    },
+    {
+      header: "Membership",
+      width: "130px",
+      render: (req: any) => <span className="text-xs text-muted-foreground">{req.membership?.member_code ?? 'N/A'}</span>,
     },
     {
       header: "Status",
@@ -261,7 +277,7 @@ export function StaffRequestsPage() {
       },
     },
     {
-      header: "Date Requested",
+      header: "Date Submitted",
       sortable: "created_at",
       width: "160px",
        align: "left" as const,
@@ -390,6 +406,16 @@ export function StaffRequestsPage() {
         onFilterSubmit={handleFilterSubmit}
         onFilterReset={handleResetFilters}
         onReload={handleReload}
+        customToolbar={
+          <Button
+            type="button"
+            onClick={handleOpenEmailModal}
+            className="h-10 gap-2 rounded-lg bg-emerald-700 px-4 text-white hover:bg-emerald-800"
+          >
+            <Mail className="h-4 w-4" />
+            <span>Send Email</span>
+          </Button>
+        }
         sortOptions={sortOptions}
         enableColumnSorting={true}
         highlightDuration={2000}
@@ -424,6 +450,7 @@ export function StaffRequestsPage() {
         isPending={deleteMutation.isPending}
         description={`Are you sure you want to delete request ${deleteTarget?.ref}? This action cannot be undone.`}
       />
+      <BulkEmailModal open={isEmailModalOpen} onOpenChange={setIsEmailModalOpen} />
     </div>
   );
 }
