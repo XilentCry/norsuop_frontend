@@ -88,6 +88,11 @@ function formatDate(value: string) {
   return format(date, "MMM dd, yyyy");
 }
 
+function formatSyLastAttended(value?: string | null) {
+  if (!value) return "—";
+  return value.replace(/^(sy|school\s+year)\s*/i, "").trim() || "—";
+}
+
 function SummaryCard({
   label,
   value,
@@ -384,7 +389,7 @@ export function AssessmentEdit() {
     <p>
       Please find attached your Statement of Account
       (Reference No. <strong>${escapeHtml(assessment.reference_number)}</strong>)
-      for ${escapeHtml(assessment.enrolled_under)} ${escapeHtml(assessment.semester)} ${escapeHtml(assessment.sy_last_attended)}.
+      for ${escapeHtml(assessment.enrolled_under)} ${escapeHtml(assessment.semester)} ${escapeHtml(formatSyLastAttended(assessment.sy_last_attended))}.
     </p>
     ${note.trim() ? `<p>${escapeHtml(note).replace(/\n/g, "<br>")}</p>` : ""}
     <p>This statement includes your billed charges and payments for the requested term.</p>
@@ -639,7 +644,7 @@ export function AssessmentEdit() {
                   <ReadOnlyRow label="Course Description" value={assessment.course?.course_desc} />
                   <ReadOnlyRow label="Enrolled Under" value={formatEnrolledUnder(assessment.enrolled_under)} />
                   <ReadOnlyRow label="Semester" value={assessment.semester} />
-                  <ReadOnlyRow label="SY Last Attended | SY Requested" value={assessment.sy_last_attended} />
+                  <ReadOnlyRow label="SY Last Attended | SY Requested" value={formatSyLastAttended(assessment.sy_last_attended)} />
                   <ReadOnlyRow label="Submitted" value={formatDate(assessment.created_at)} />
                   <ReadOnlyRow
                     label="Status"
@@ -850,7 +855,7 @@ export function AssessmentEdit() {
                     </div>
                     {isFallbackRecords && (
                       <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200 text-xs">
-                        Showing all student transactions as requested term ({assessment.semester} {assessment.sy_last_attended}) did not match exact term labels.
+                        Showing all student transactions as requested term ({assessment.semester} {formatSyLastAttended(assessment.sy_last_attended)}) did not match exact term labels.
                       </div>
                     )}
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

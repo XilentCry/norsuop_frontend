@@ -121,6 +121,10 @@ function formatDate(value: string) {
     day: "numeric",
   });
 }
+function formatSyLastAttended(value?: string | null) {
+  if (!value) return "—";
+  return value.replace(/^(sy|school\s+year)\s*/i, "").trim() || "—";
+}
 function badgeVariant(value: string | null) {
   const norm = formatEnrolledUnder(value);
   if (
@@ -782,7 +786,7 @@ export function AssessmentIndex() {
                     )}
                     {visibleColumns.schoolYear && (
                       <TableCell className="py-2!">
-                        {assessment.sy_last_attended}
+                        {formatSyLastAttended(assessment.sy_last_attended)}
                       </TableCell>
                     )}
                     {visibleColumns.semester && (
