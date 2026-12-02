@@ -430,13 +430,13 @@ export function StudentBalanceDrawer({
         </div>
 
         {data && (
-          <SheetFooter className="flex-col gap-3 border-t border-border bg-card px-6 py-4">
-            <div className="flex flex-wrap items-center justify-start gap-2">
+          <SheetFooter className="flex-shrink-0 flex-col gap-3 border-t border-border bg-card px-6 py-4">
+            <div className="grid grid-cols-3 gap-2">
               <Button
                 variant="outline"
                 onClick={handleDownloadPdf}
                 disabled={pdfMutation.isPending}
-                className="gap-2 border-input text-foreground hover:bg-muted"
+                className="w-full gap-2 border-input text-foreground hover:bg-muted"
               >
                 {pdfMutation.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -449,7 +449,7 @@ export function StudentBalanceDrawer({
                 variant="outline"
                 onClick={handleSendEmail}
                 disabled={emailMutation.isPending}
-                className="gap-2 border-input text-foreground hover:bg-muted"
+                className="w-full gap-2 border-input text-foreground hover:bg-muted"
               >
                 {emailMutation.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -462,27 +462,25 @@ export function StudentBalanceDrawer({
               {onEditTransaction && (
                 <Button
                   variant="outline"
-                  size="icon"
                   onClick={() => selectedTransaction && handleEditTransaction(selectedTransaction)}
                   disabled={!selectedTransaction}
-                  className="border-input text-foreground hover:bg-muted"
+                  className="w-full gap-2 border-input text-foreground hover:bg-muted"
                   title={selectedTransaction ? "Edit selected transaction" : "Select a transaction to edit"}
                 >
                   <Pencil className="h-4 w-4" />
+                  Edit
                 </Button>
               )}
             </div>
 
             {onAddTransaction && studentId && (
-              <div className="flex w-full justify-center">
-                <Button
-                  onClick={() => onAddTransaction(studentId, studentName)}
-                  className="gap-2 bg-[#0062cc] text-white hover:bg-[#0055b3] dark:bg-[#0062cc] dark:text-white dark:hover:bg-[#0055b3]"
-                >
-                  <PlusCircle className="h-4 w-4" />
-                  Add payment
-                </Button>
-              </div>
+              <Button
+                onClick={() => onAddTransaction(studentId, studentName)}
+                className="w-full gap-2 bg-[#0062cc] text-white hover:bg-[#0055b3] dark:bg-[#0062cc] dark:text-white dark:hover:bg-[#0055b3]"
+              >
+                <PlusCircle className="h-4 w-4" />
+                Add payment
+              </Button>
             )}
           </SheetFooter>
         )}
