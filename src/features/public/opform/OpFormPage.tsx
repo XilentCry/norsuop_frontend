@@ -442,7 +442,7 @@ export function OpFormPage() {
                        <div className="grid grid-cols-[88%_10%] gap-2">
                          <Combobox
                            disabled={isStudent}
-                           items={[...positionDesignations, ...addPositionDesignations]}
+                           items={[...positionDesignations, ...addPositionDesignations.map((p) => p.name).filter(Boolean)]}
                            value={isStudent ? "Student" : values.position_or_designation}
                            onValueChange={(value) =>
                              update("position_or_designation", value ?? "")

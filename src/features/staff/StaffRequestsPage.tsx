@@ -76,6 +76,7 @@ export function StaffRequestsPage() {
   // Filters state
   const [searchInput, setSearchInput] = useState("");
   const [statusInput, setStatusInput] = useState("");
+  const [studentFilterInput, setStudentFilterInput] = useState("");
   const [dateFromInput, setDateFromInput] = useState("");
   const [dateToInput, setDateToInput] = useState("");
 
@@ -84,6 +85,7 @@ export function StaffRequestsPage() {
     per_page: 10,
     search: "",
     status: "",
+    student_filter: "",
     date_from: "",
     date_to: "",
     sort: "created_at",
@@ -138,6 +140,7 @@ export function StaffRequestsPage() {
         page: 1,
         search: searchInput.trim(),
         status: statusInput,
+        student_filter: studentFilterInput,
         date_from: dateFromInput,
         date_to: dateToInput,
       }));
@@ -147,6 +150,7 @@ export function StaffRequestsPage() {
   const handleResetFilters = () => {
     setSearchInput("");
     setStatusInput("");
+    setStudentFilterInput("");
     setDateFromInput("");
     setDateToInput("");
     startTransition(() => {
@@ -369,7 +373,7 @@ export function StaffRequestsPage() {
     },
   ], []);
 
-  const isFiltered = !!searchInput || !!statusInput || !!dateFromInput || !!dateToInput;
+  const isFiltered = !!searchInput || !!statusInput || !!studentFilterInput || !!dateFromInput || !!dateToInput;
 
   if (query.isPending) {
     return (
@@ -483,6 +487,8 @@ export function StaffRequestsPage() {
         onStatusChange={setStatusInput}
         statusOptions={statusOptions}
         statusPlaceholder="All Statuses"
+        studentFilter={studentFilterInput}
+        onStudentFilterChange={setStudentFilterInput}
         dateFrom={dateFromInput}
         onDateFromChange={setDateFromInput}
         dateTo={dateToInput}
@@ -500,6 +506,12 @@ export function StaffRequestsPage() {
               <Mail className="h-4 w-4" />
               <span>Send Email</span>
             </Button>
+            {canImport && (
+              <Button type="button" onClick={() => setIsImportDialogOpen(true)} className="h-10 min-w-32 gap-2 rounded-lg px-4">
+                <Upload className="size-4 shrink-0" />
+                <span>Import CSV</span>
+              </Button>
+            )}
             <Button
               type="button"
               variant="outline"
@@ -528,32 +540,29 @@ export function StaffRequestsPage() {
         direction={activeFilters.direction}
         onSortChange={handleSortChange}
         filterActions={canImport ? (
-          <>
-            <Button type="button" onClick={() => setIsImportDialogOpen(true)} className="h-10 min-w-3 w-auto gap-2 overflow-hidden rounded-lg px-2 sm:px-3"><Upload className="size-4 shrink-0" /><span className="truncate">Import CSV</span></Button>
-            <ImportPreviewDialog
-              open={isImportDialogOpen}
-              onOpenChange={(open) => {
-                setIsImportDialogOpen(open);
-                // Keep an active batch observable after the dialog is closed.
-                if (!open && (!importBatch || ["completed", "failed", "cancelled"].includes(importBatch.status))) {
-                  resetImportState();
-                }
-              }}
-              stage={importStage}
-              cleanCsv={cleanCsv}
-              responsesCsv={responsesCsv}
-              previewResult={previewResult}
-              selectedCount={selectedReferences.size}
-              progress={importBatch && importStage !== "previewed" ? { status: importStage, processed: importBatch.processed, total: importBatch.total, error: importBatch.error ?? importBatch.error_message } : null}
-              onCleanFileChange={(file) => { setCleanCsv(file); setPreviewResult(null); setImportStage("idle"); }}
-              onResponsesFileChange={(file) => { setResponsesCsv(file); setPreviewResult(null); setImportStage("idle"); }}
-              onPreview={() => void handlePreview()}
-              onConfirm={() => void handleImport()}
-              onBack={() => setImportStage("idle")}
+          <ImportPreviewDialog
+            open={isImportDialogOpen}
+            onOpenChange={(open) => {
+              setIsImportDialogOpen(open);
+              // Keep an active batch observable after the dialog is closed.
+              if (!open && (!importBatch || ["completed", "failed", "cancelled"].includes(importBatch.status))) {
+                resetImportState();
+              }
+            }}
+            stage={importStage}
+            cleanCsv={cleanCsv}
+            responsesCsv={responsesCsv}
+            previewResult={previewResult}
+            selectedCount={selectedReferences.size}
+            progress={importBatch && importStage !== "previewed" ? { status: importStage, processed: importBatch.processed, total: importBatch.total, error: importBatch.error ?? importBatch.error_message } : null}
+            onCleanFileChange={(file) => { setCleanCsv(file); setPreviewResult(null); setImportStage("idle"); }}
+            onResponsesFileChange={(file) => { setResponsesCsv(file); setPreviewResult(null); setImportStage("idle"); }}
+            onPreview={() => void handlePreview()}
+            onConfirm={() => void handleImport()}
+            onBack={() => setImportStage("idle")}
 
 
-            />
-          </>
+          />
         ) : undefined}
       />
       <DeleteConfirmation

@@ -108,6 +108,7 @@ export type StaffFilters = {
   direction?: "asc" | "desc";
   date_from?: string;
   date_to?: string;
+  student_filter?: "student" | "non-student" | "";
 };
 
 export function getStaffRequests(filters: StaffFilters, signal?: AbortSignal) {

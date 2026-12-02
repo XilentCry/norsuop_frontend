@@ -116,6 +116,8 @@ export interface RequestTableProps<T extends { id: number | string }> {
   onReload?: () => void;
   reloadCooldown?: number;
   filterActions?: React.ReactNode;
+  studentFilter?: string;
+  onStudentFilterChange?: (value: string) => void;
 }
 
 export const STATUS_COLORS = {
@@ -255,6 +257,8 @@ export default function RequestTable<T extends { id: number | string }>({
   onReload,
   reloadCooldown = 5000,
   filterActions,
+  studentFilter = "",
+  onStudentFilterChange,
 }: RequestTableProps<T>) {
   const [isNavigating, setIsNavigating] = React.useState(false);
   const [isReloading, setIsReloading] = React.useState(false);
@@ -402,14 +406,31 @@ export default function RequestTable<T extends { id: number | string }>({
                 </label>
                 <div className="relative min-w-0">
                   <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input
-                    id="rt-search"
-                    placeholder={searchPlaceholder}
-                    value={search}
-                    onChange={(e) => onSearchChange(e.target.value)}
-                    className="h-10 w-full min-w-0 rounded-lg pl-9"
-                  />
+                    <Input
+                      id="rt-search"
+                      placeholder={searchPlaceholder}
+                      value={search}
+                      onChange={(e) => onSearchChange(e.target.value)}
+                      className="h-10! w-full min-w-0 rounded-lg pl-9"
+                    />
                 </div>
+              </div>
+
+              <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-2">
+                <label className="text-xs font-medium text-muted-foreground">Sender Type</label>
+                <Select
+                  value={studentFilter}
+                  onValueChange={onStudentFilterChange}
+                >
+                  <SelectTrigger className="h-10! w-full rounded-lg border-input bg-background shadow-sm transition-colors hover:bg-muted focus:ring-2 focus:ring-ring/20">
+                    <SelectValue placeholder="All" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">All</SelectItem>
+                    <SelectItem value="student">Students</SelectItem>
+                    <SelectItem value="non-student">Others</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="flex min-w-0 flex-col gap-1.5 lg:col-span-2">
@@ -449,16 +470,16 @@ export default function RequestTable<T extends { id: number | string }>({
                 <span className="invisible block text-xs font-medium" aria-hidden="true">
                   Import
                 </span>
-                <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4">
-                  <Button type="submit" className="h-10 min-w-0 w-auto gap-2 overflow-hidden rounded-lg bg-[#0062cc] text-white hover:bg-[#0055b3] dark:bg-[#0062cc] dark:text-white dark:hover:bg-[#0055b3]">
+                <div className="grid min-w-0 grid-cols-3 gap-2">
+                  <Button type="submit" className="h-10 min-w-0 w-full gap-2 rounded-lg bg-[#0062cc] px-3 text-white hover:bg-[#0055b3] dark:bg-[#0062cc] dark:text-white dark:hover:bg-[#0055b3]">
                     <Filter className="h-4 w-4 shrink-0" />
-                    <span className="truncate">Filter</span>
+                    <span>Filter</span>
                   </Button>
                   {onReload && (
                     <Button
                       type="button"
                       variant="outline"
-                      className="h-10 min-w-0 w-auto rounded-lg px-2 sm:px-3"
+                      className="h-10 min-w-0 w-full rounded-lg px-3 sm:px-3"
                       onClick={handleReload}
                       disabled={isReloading || reloadCountdown > 0}
                       title={reloadCountdown > 0 ? `Reload available in ${reloadCountdown}s` : "Reload table data (5s cooldown)"}
@@ -466,12 +487,12 @@ export default function RequestTable<T extends { id: number | string }>({
                       {isReloading ? (
                         <>
                           <RefreshCw className="h-4 w-4 shrink-0 animate-spin" />
-                          <span className="truncate">Reloading...</span>
+                          <span>Reloading...</span>
                         </>
                       ) : reloadCountdown > 0 ? (
                         <>
                           <RefreshCw className="h-4 w-4 shrink-0" />
-                          <span className="truncate">Reload in {reloadCountdown}s</span>
+                          <span>{reloadCountdown}</span>
                         </>
                       ) : (
                         <>
@@ -481,14 +502,14 @@ export default function RequestTable<T extends { id: number | string }>({
                       )}
                     </Button>
                   )}
-                  <Button type="button" variant="outline" className="h-10 min-w-0 w-auto overflow-hidden rounded-lg px-2 sm:px-3" onClick={onFilterReset}>
-                    <span className="truncate">Clear Filter</span>
+                  <Button type="button" variant="outline" className="h-10 min-w-0 w-full rounded-lg px-3" onClick={onFilterReset}>
+                    <span>Clear Filter</span>
                   </Button>
-                  {filterActions}
                 </div>
               </div>
             </div>
           </form>
+          {filterActions}
         </CardContent>
       </Card>
 
