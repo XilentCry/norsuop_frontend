@@ -24,6 +24,7 @@ import {
   downloadAssessmentExport,
   exportAssessments,
   formatEmail,
+  formatEnrolledUnder,
   getAssessmentCourses,
   getAssessmentExport,
   getAssessmentImport,
@@ -121,9 +122,10 @@ function formatDate(value: string) {
   });
 }
 function badgeVariant(value: string | null) {
+  const norm = formatEnrolledUnder(value);
   if (
     value === "completed" ||
-    value === "Undergraduate" ||
+    norm === "Undergraduate" ||
     value === "First Semester"
   )
     return "success" as const;
@@ -295,7 +297,7 @@ export function AssessmentIndex() {
   );
 
   const handleExport = async () => {
-    if (exporting || !hasAppliedFilters) return;
+    if (exporting) return;
     setExporting(true);
     try {
       const { data: batch } = await exportAssessments(filters);
@@ -503,7 +505,9 @@ export function AssessmentIndex() {
                   className="h-10 shrink-0 gap-1.5 rounded-xl px-3"
                 >
                   <RefreshCw
-                    className={query.isFetching ? "size-4 animate-spin" : "size-4"}
+                    className={
+                      query.isFetching ? "size-4 animate-spin" : "size-4"
+                    }
                   />
                   <span>
                     {query.isFetching
@@ -533,7 +537,7 @@ export function AssessmentIndex() {
                     </p>
                     <div className="grid gap-1">
                       {Object.entries({
-                         course: "Course",
+                        course: "Course",
                         enrolledUnder: "Enrolled Under",
                         schoolYear: "SY Last Attended",
                         semester: "Semester",
@@ -554,24 +558,63 @@ export function AssessmentIndex() {
                     </div>
                   </PopoverContent>
                 </Popover>
-                 <Button type="button" variant="outline" onClick={handleExport} disabled={!hasAppliedFilters || exporting} title={hasAppliedFilters ? "Export filtered assessments" : "Apply a filter before exporting"} className="h-10 shrink-0 gap-1.5 rounded-xl px-3">
-                   {exporting ? <LoaderCircle className="size-4 animate-spin" /> : <Download className="size-4" />}
-                   <span className="hidden sm:inline">{exporting ? "Exporting..." : "Export Excel"}</span>
-                 </Button>
-                 <label className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-input px-3 text-sm hover:bg-muted has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
-                   {importing ? <LoaderCircle className="size-4 animate-spin" /> : <Upload className="size-4" />}
-                   <span className="hidden sm:inline">{importing ? "Importing..." : "Import CSV"}</span>
-                   <input type="file" accept=".csv,text/csv" className="sr-only" disabled={importing} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void handleImport(file); }} />
-                 </label>
-               </div>
-               <div className="w-full overflow-x-auto rounded-xl border border-border/70 bg-muted/20 p-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleExport}
+                  disabled={exporting}
+                  title={
+                    hasAppliedFilters
+                      ? "Export filtered assessments"
+                      : "Export all assessments"
+                  }
+                  className="h-10 shrink-0 gap-1.5 rounded-xl px-3"
+                >
+                  {exporting ? (
+                    <LoaderCircle className="size-4 animate-spin" />
+                  ) : (
+                    <Download className="size-4" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {exporting ? "Exporting..." : "Export Excel"}
+                  </span>
+                </Button>
+                <label className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-input px-3 text-sm hover:bg-muted has-disabled:cursor-not-allowed has-disabled:opacity-50">
+                  {importing ? (
+                    <LoaderCircle className="size-4 animate-spin" />
+                  ) : (
+                    <Upload className="size-4" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {importing ? "Importing..." : "Import CSV"}
+                  </span>
+                  <input
+                    type="file"
+                    accept=".csv,text/csv"
+                    className="sr-only"
+                    disabled={importing}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (file) void handleImport(file);
+                    }}
+                  />
+                </label>
+              </div>
+              <div className="w-full overflow-x-auto rounded-xl border border-border/70 bg-muted/20 p-3">
                 <table className="w-full min-w-190 table-fixed border-collapse">
                   <thead>
                     <tr>
-                      <th colSpan={2} className="w-2/5 border-b border-r border-border/70 px-3 pb-2 text-left text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                      <th
+                        colSpan={2}
+                        className="w-2/5 border-b border-r border-border/70 px-3 pb-2 text-left text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+                      >
                         Date range
                       </th>
-                      <th colSpan={4} className="border-b border-border/70 px-3 pb-2 text-left text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                      <th
+                        colSpan={4}
+                        className="border-b border-border/70 px-3 pb-2 text-left text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+                      >
                         Filters
                       </th>
                     </tr>
@@ -666,8 +709,8 @@ export function AssessmentIndex() {
                       Reference No. {sortIcon("reference_number")}
                     </button>
                   </TableHead>
-                   <TableHead>Name / Email</TableHead>
-                   {visibleColumns.course && <TableHead>Course</TableHead>}
+                  <TableHead>Name / Email</TableHead>
+                  {visibleColumns.course && <TableHead>Course</TableHead>}
                   {visibleColumns.enrolledUnder && (
                     <TableHead>Enrolled Under</TableHead>
                   )}
@@ -698,16 +741,16 @@ export function AssessmentIndex() {
                     <TableCell className="px-3! py-2! pl-4! font-medium text-primary">
                       {assessment.reference_number}
                     </TableCell>
-                     <TableCell className="py-2!">
-                       <div className="min-w-0">
-                         <p className="truncate font-semibold text-foreground">
-                           {fullName(assessment)}
-                         </p>
-                          <p className="truncate text-xs text-muted-foreground">
-                            {formatEmail(assessment.email)}
-                          </p>
-                       </div>
-                     </TableCell>
+                    <TableCell className="py-2!">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-foreground">
+                          {fullName(assessment)}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {formatEmail(assessment.email)}
+                        </p>
+                      </div>
+                    </TableCell>
                     {visibleColumns.course && (
                       <TableCell className="py-2! text-left">
                         <TooltipProvider>
@@ -733,7 +776,7 @@ export function AssessmentIndex() {
                         <Badge
                           variant={badgeVariant(assessment.enrolled_under)}
                         >
-                          {assessment.enrolled_under}
+                          {formatEnrolledUnder(assessment.enrolled_under)}
                         </Badge>
                       </TableCell>
                     )}

@@ -37,6 +37,7 @@ export type AssessmentItem = {
   sy_last_attended: string;
   semester: string;
   status: AssessmentStatus | null;
+  accounting_in_charge?: string | null;
   created_at: string;
   course: AssessmentCourse | null;
   ledgerStatement?: AssessmentLedgerStatement;
@@ -237,9 +238,61 @@ export function getAssessmentPrintSoaUrl(
   return `/api/v1/assessments/${id}/print-soa${query}`;
 }
 
+export type UpdateAssessmentPayload = {
+  first_name?: string | null;
+  middle_name?: string | null;
+  last_name?: string | null;
+  student_id?: string | null;
+  email?: string | null;
+  contact_num?: string | null;
+  address?: string | null;
+  course_id?: number | null;
+  enrolled_under?: string | null;
+  semester?: string | null;
+  sy_last_attended?: string | null;
+  created_at?: string | null;
+  status?: AssessmentStatus | null;
+  accounting_in_charge?: string | null;
+};
+
+export function updateAssessment(
+  id: number | string,
+  payload: UpdateAssessmentPayload,
+) {
+  return api<{ message: string; data: AssessmentItem }>(
+    `/api/v1/assessments/${id}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(payload),
+    },
+  );
+}
+
 export function formatEmail(email?: string | null): string {
   if (!email || email.trim() === "" || email === "unknown@import.invalid") {
     return "—";
   }
   return email;
+}
+
+export function formatContactNumber(value?: string | null): string {
+  if (
+    !value ||
+    value.trim() === "" ||
+    value === "09000000000" ||
+    value === "000000000" ||
+    value === "0000000000" ||
+    value.toLowerCase() === "n/a"
+  ) {
+    return "—";
+  }
+  return value;
+}
+
+export function formatEnrolledUnder(value?: string | null): string {
+  if (!value) return "—";
+  if (value.toLowerCase().includes("undergraduate")) {
+    return "Undergraduate";
+  }
+  return value;
 }
