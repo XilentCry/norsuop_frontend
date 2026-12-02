@@ -170,7 +170,7 @@ export function CohortEntryPanel({
 
       return {
         studentId,
-        name: student?.name ?? `Student #${studentId}`,
+        name: student?.name ?? (studentId ? `Student #${studentId}` : "Unassigned Student"),
         studentNumber: student?.student_number ?? "",
         units: override.units ?? units,
         rate: override.rate ?? rate,
