@@ -211,7 +211,7 @@ export function WelcomePage() {
                 className="relative grid grid-cols-[4rem_1fr] gap-5 lg:grid-cols-1"
               >
                 <span className="relative z-10 flex size-16 items-center justify-center rounded-full border border-[#9fc4ee] bg-white text-[#064b9b] shadow-lg">
-                  <Icon className="size-7 !text-[#064b9b]" />
+                  <Icon className="size-7 text-[#064b9b]!" />
                 </span>
                 <div>
                   <p className="text-sm font-semibold text-[#0d51b5]">
@@ -236,7 +236,7 @@ export function WelcomePage() {
           <div className="divide-y divide-white/20 border-y border-white/20">
             <div className="flex items-start gap-4 py-7">
               <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white text-[#064b9b]">
-                <MapPin className="size-6 !text-[#064b9b]" />
+                <MapPin className="size-6 text-[#064b9b]!" />
               </span>
               <div>
                 <h3 className="text-lg font-semibold">Accounting Office</h3>
@@ -249,7 +249,7 @@ export function WelcomePage() {
             </div>
             <div className="flex items-start gap-4 py-7">
               <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white text-[#064b9b]">
-                <Mail className="size-6 !text-[#064b9b]" />
+                <Mail className="size-6 text-[#064b9b]!" />
               </span>
               <div>
                 <h3 className="text-lg font-semibold">Email</h3>
@@ -299,7 +299,7 @@ export function WelcomePage() {
             )}
           </div>
           <span className="flex size-28 items-center justify-center justify-self-start rounded-full bg-[#eaf3ff] text-[#0d51b5] sm:size-32 lg:justify-self-end">
-            <User aria-hidden="true" className="size-14 !text-[#0d51b5] sm:size-16" />
+            <User aria-hidden="true" className="size-14 text-[#0d51b5]! sm:size-16" />
           </span>
         </div>
       </section>
