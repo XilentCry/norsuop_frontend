@@ -4,6 +4,7 @@ import { canAccessRole } from "./authorization";
 const staff = {
   id: 1,
   name: "Staff",
+  code_name: "STF",
   email: "staff@example.test",
   role: "staff" as const,
 };
