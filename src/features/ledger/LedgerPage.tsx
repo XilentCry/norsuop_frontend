@@ -1121,7 +1121,7 @@ export function LedgerPage({ ledger }: { ledger: Ledger }) {
                     records.map((r) => {
                       const studentName = r.student
                         ? r.student.name || `${r.student.last_name}, ${r.student.first_name}`
-                        : `Student #${r.student_id}`;
+                        : r.student_id ? `Student #${r.student_id}` : "Unassigned Student";
 
                       const entryTypeLabel = (() => {
                         const type = (r.entry_type || "").toUpperCase();
@@ -1458,7 +1458,7 @@ export function LedgerPage({ ledger }: { ledger: Ledger }) {
               <span className="font-semibold text-foreground">
                 {deleteTarget?.student
                   ? `${deleteTarget.student.last_name}, ${deleteTarget.student.first_name}`
-                  : `Student #${deleteTarget?.student_id}`}
+                  : deleteTarget?.student_id ? `Student #${deleteTarget.student_id}` : "Unassigned Student"}
               </span>
               ? This action cannot be undone.
             </DialogDescription>
@@ -1507,7 +1507,7 @@ export function LedgerPage({ ledger }: { ledger: Ledger }) {
               <span className="font-semibold text-foreground">
                 {membershipTarget?.student
                   ? `${membershipTarget.student.last_name}, ${membershipTarget.student.first_name}`
-                  : `Student #${membershipTarget?.student_id}`}
+                  : membershipTarget?.student_id ? `Student #${membershipTarget.student_id}` : "Unassigned Student"}
               </span>
               {membershipTarget && (
                 <span className="ml-1 font-mono text-foreground">
@@ -1602,7 +1602,7 @@ export function LedgerPage({ ledger }: { ledger: Ledger }) {
               <span className="font-semibold text-foreground">
                 {honorTarget?.student
                   ? `${honorTarget.student.last_name}, ${honorTarget.student.first_name}`
-                  : `Student #${honorTarget?.student_id}`}
+                  : honorTarget?.student_id ? `Student #${honorTarget.student_id}` : "Unassigned Student"}
               </span>
               {honorTarget && (
                 <span className="ml-1 font-mono text-foreground">
