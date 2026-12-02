@@ -415,7 +415,7 @@ export default function RequestTable<T extends { id: number | string }>({
                 <label className="text-xs font-medium text-muted-foreground">Sender Type</label>
                 <Select
                   value={studentFilter}
-                  onValueChange={onStudentFilterChange}
+                  onValueChange={(value) => onStudentFilterChange?.(value ?? "")}
                 >
                   <SelectTrigger className="h-10! w-full rounded-lg border-input bg-background shadow-sm transition-colors hover:bg-muted focus:ring-2 focus:ring-ring/20">
                     <SelectValue placeholder="All" />

@@ -73,7 +73,7 @@ function StatusBadge({
 }: StatusBadgeProps) {
   const normalizedStatus = (status ?? "unprocessed").toLowerCase().trim()
 
-  let badgeVariant: "success" | "info" | "destructive" | "warning"
+  let badgeVariant: "success" | "info" | "destructive" | "warning" | "secondary"
   let dotColor: string
   let displayLabel: string | undefined
 

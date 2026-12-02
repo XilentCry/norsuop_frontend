@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 import { ArrowLeft, Mail, Printer, RefreshCw, Search, Edit2, Save, X, Calendar as CalendarIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
 import { ApiError, apiUrl } from "../../api/client";
@@ -269,23 +269,24 @@ export function AssessmentEdit() {
   const lawRosterQuery = useLedgerRoster("law", true);
   const [activeLedger, setActiveLedger] = useState<Ledger>("graduate");
 
-  const graduateStudents = graduateRosterQuery.data?.data ?? [];
-  const lawStudents = lawRosterQuery.data?.data ?? [];
-
-  const combinedCandidates = [
-    ...graduateStudents.map((s) => ({
-      key: `graduate:${s.id}`,
-      name: s.name,
-      studentId: s.student_number,
-      ledger: "graduate" as Ledger,
-    })),
-    ...lawStudents.map((s) => ({
-      key: `law:${s.id}`,
-      name: s.name,
-      studentId: s.student_number,
-      ledger: "law" as Ledger,
-    })),
-  ];
+  const combinedCandidates = useMemo(() => {
+    const graduateStudents = graduateRosterQuery.data?.data ?? [];
+    const lawStudents = lawRosterQuery.data?.data ?? [];
+    return [
+      ...graduateStudents.map((s) => ({
+        key: `graduate:${s.id}`,
+        name: s.name,
+        studentId: s.student_number,
+        ledger: "graduate" as Ledger,
+      })),
+      ...lawStudents.map((s) => ({
+        key: `law:${s.id}`,
+        name: s.name,
+        studentId: s.student_number,
+        ledger: "law" as Ledger,
+      })),
+    ];
+  }, [graduateRosterQuery.data?.data, lawRosterQuery.data?.data]);
 
   const balanceQuery = useLedgerBalance(
     activeLedger,

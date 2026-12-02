@@ -1,4 +1,4 @@
-import { useState, useTransition, useMemo, useEffect, useRef } from "react";
+import { useState, useTransition, useMemo, useEffect, useRef, useCallback } from "react";
 import { Link } from "react-router";
 import { Download, Inbox, FileText, Eye, Pencil, Trash2, Upload, Mail, LoaderCircle } from "lucide-react";
 import { ApiError } from "../../api/client";
@@ -71,7 +71,7 @@ const sortOptions: SortOptionDef[] = [
 ];
 
 export function StaffRequestsPage() {
-  const { success, error } = useToast();
+  const { success, error: toastError } = useToast();
   const [, startTransition] = useTransition();
 
   // Filters state
@@ -124,7 +124,7 @@ export function StaffRequestsPage() {
         success(`Request ${deleteTarget.ref} deleted successfully`);
       },
       onError: (err) => {
-        error(err instanceof Error ? err.message : "Failed to delete request");
+        toastError(err instanceof Error ? err.message : "Failed to delete request");
       },
     });
   };
@@ -172,7 +172,7 @@ export function StaffRequestsPage() {
     query.refetch();
   };
 
-  const resetImportState = () => {
+  const resetImportState = useCallback(() => {
     if (importBatch && !["completed", "failed", "cancelled"].includes(importBatch.status)) return;
     if (pollingRef.current) window.clearTimeout(pollingRef.current);
     pollingRef.current = null;
@@ -182,7 +182,7 @@ export function StaffRequestsPage() {
     setSelectedReferences(new Set());
     setImportBatch(null);
     setImportStage("idle");
-  };
+  }, [importBatch]);
 
   useEffect(() => {
     if (!importBatch || ["completed", "failed", "cancelled"].includes(importBatch.status)) return;
@@ -192,13 +192,14 @@ export function StaffRequestsPage() {
         setImportBatch(response.data);
         pollingRef.current = window.setTimeout(poll, 2000);
       } catch (error) {
-        error(error instanceof Error ? error.message : "Unable to check import status");
+        toastError(error instanceof Error ? error.message : "Unable to check import status");
         pollingRef.current = window.setTimeout(poll, 5000);
       }
     };
     pollingRef.current = window.setTimeout(poll, 1000);
     return () => { if (pollingRef.current) window.clearTimeout(pollingRef.current); };
-  }, [importBatch?.id, importBatch?.status]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [importBatch?.id, importBatch?.status, toastError]);
 
   useEffect(() => {
     if (!importBatch) return;
@@ -214,10 +215,10 @@ export function StaffRequestsPage() {
         void query.refetch();
       }
     } else if (importBatch.status === "failed" || importBatch.status === "cancelled") {
-      error(importBatch.error ?? importBatch.error_message ?? `Import ${importBatch.status}`);
+      toastError(importBatch.error ?? importBatch.error_message ?? `Import ${importBatch.status}`);
       setImportStage(importBatch.operation === "preview" ? "idle" : "previewed");
     }
-  }, [importBatch]);
+  }, [importBatch, success, toastError, resetImportState, query]);
 
   const handlePreview = async () => {
     if (!cleanCsv) return;
@@ -226,7 +227,7 @@ export function StaffRequestsPage() {
       const result = await createOrderOfPaymentImport(cleanCsv, responsesCsv ?? undefined, "preview");
       setImportBatch(result.data);
     } catch (error) {
-      error(error instanceof Error ? error.message : "Preview failed");
+      toastError(error instanceof Error ? error.message : "Preview failed");
       setImportStage("idle");
     }
   };
@@ -255,19 +256,19 @@ export function StaffRequestsPage() {
           }
           if (status.status === "failed") {
             setExporting(false);
-            error(status.error ?? "Export failed");
+            toastError(status.error ?? "Export failed");
             return;
           }
           exportPollingRef.current = window.setTimeout(() => void poll(), 2000);
         } catch (error) {
           setExporting(false);
-          error(error instanceof Error ? error.message : "Unable to check export status");
+          toastError(error instanceof Error ? error.message : "Unable to check export status");
         }
       };
       exportPollingRef.current = window.setTimeout(() => void poll(), 1000);
     } catch (error) {
       setExporting(false);
-      error(error instanceof Error ? error.message : "Export failed");
+      toastError(error instanceof Error ? error.message : "Export failed");
     }
   };
 
@@ -282,7 +283,7 @@ export function StaffRequestsPage() {
       const result = await createOrderOfPaymentImport(cleanCsv, responsesCsv ?? undefined, "commit", [...selectedReferences]);
       setImportBatch(result.data);
     } catch (error) {
-      error(error instanceof Error ? error.message : "Import failed");
+      toastError(error instanceof Error ? error.message : "Import failed");
       setImportStage("previewed");
     }
   };
