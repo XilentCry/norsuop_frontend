@@ -31,7 +31,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
       theme={appearance as ToasterProps["theme"]}
-      position="bottom-right"
+      position="top-center"
       className="toaster group"
       icons={{
         success: (
@@ -60,7 +60,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
         error: { style: toastStyles.error },
         warning: { style: toastStyles.warning },
         info: { style: toastStyles.info },
-      }}
+      } as ToasterProps["toastOptions"]}
       {...props}
     />
   )
