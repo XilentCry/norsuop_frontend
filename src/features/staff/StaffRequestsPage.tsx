@@ -1,12 +1,12 @@
 import { useState, useTransition, useMemo, useEffect, useRef } from "react";
 import { Link } from "react-router";
-import { Inbox, FileText, Eye, Pencil, Trash2, Upload, Mail } from "lucide-react";
+import { Download, Inbox, FileText, Eye, Pencil, Trash2, Upload, Mail, LoaderCircle } from "lucide-react";
 import { ApiError } from "../../api/client";
 import { useStaffRequests } from "./queries";
 import { useDeleteStaffRequest } from "./mutations";
 import { useCurrentUser } from "../auth/queries";
 import type { StaffFilters, StaffRequest } from "./api";
-import { createOrderOfPaymentImport, getOrderOfPaymentImport, type OrderOfPaymentImportBatch, type OrderOfPaymentImportResult } from "./api";
+import { createOrderOfPaymentImport, downloadStaffRequestExport, exportStaffRequests, getOrderOfPaymentImport, getStaffRequestExport, type OrderOfPaymentImportBatch, type OrderOfPaymentImportResult } from "./api";
 import { ImportPreviewDialog } from "./ImportPreviewDialog";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -106,6 +106,8 @@ export function StaffRequestsPage() {
   const [importBatch, setImportBatch] = useState<OrderOfPaymentImportBatch | null>(null);
   const pollingRef = useRef<number | null>(null);
   const [selectedReferences, setSelectedReferences] = useState<Set<string>>(new Set());
+  const [exporting, setExporting] = useState(false);
+  const exportPollingRef = useRef<number | null>(null);
 
   const handleDeleteClick = (id: number, referenceNumber: string) => {
     setDeleteTarget({ id, ref: referenceNumber });
@@ -222,6 +224,50 @@ export function StaffRequestsPage() {
       setImportStage("idle");
     }
   };
+
+  const handleExport = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const result = await exportStaffRequests(activeFilters);
+      const poll = async () => {
+        try {
+          const status = (await getStaffRequestExport(result.data.id)).data;
+          if (status.status === "completed") {
+            const blob = await downloadStaffRequestExport(result.data.id);
+            const url = URL.createObjectURL(blob);
+            const anchor = document.createElement("a");
+            anchor.href = url;
+            anchor.download = status.file_name ?? "staff-requests.xlsx";
+            document.body.appendChild(anchor);
+            anchor.click();
+            anchor.remove();
+            URL.revokeObjectURL(url);
+            setExporting(false);
+            toast.success("Staff requests exported successfully.");
+            return;
+          }
+          if (status.status === "failed") {
+            setExporting(false);
+            toast.error(status.error ?? "Export failed");
+            return;
+          }
+          exportPollingRef.current = window.setTimeout(() => void poll(), 2000);
+        } catch (error) {
+          setExporting(false);
+          toast.error(error instanceof Error ? error.message : "Unable to check export status");
+        }
+      };
+      exportPollingRef.current = window.setTimeout(() => void poll(), 1000);
+    } catch (error) {
+      setExporting(false);
+      toast.error(error instanceof Error ? error.message : "Export failed");
+    }
+  };
+
+  useEffect(() => () => {
+    if (exportPollingRef.current) window.clearTimeout(exportPollingRef.current);
+  }, []);
 
   const handleImport = async () => {
     if (!cleanCsv || !previewResult || selectedReferences.size === 0) return;
@@ -444,14 +490,34 @@ export function StaffRequestsPage() {
         onFilterReset={handleResetFilters}
         onReload={handleReload}
         customToolbar={
-          <Button
-            type="button"
-            onClick={handleOpenEmailModal}
-            className="h-10 gap-2 rounded-lg bg-emerald-700 px-4 text-white hover:bg-emerald-800"
-          >
-            <Mail className="h-4 w-4" />
-            <span>Send Email</span>
-          </Button>
+           <div className="flex items-center gap-2">
+             <Button
+               type="button"
+               onClick={handleOpenEmailModal}
+               className="h-10 gap-2 rounded-lg bg-emerald-700 px-4 text-white hover:bg-emerald-800"
+             >
+               <Mail className="h-4 w-4" />
+               <span>Send Email</span>
+             </Button>
+             <Button
+               type="button"
+               variant="outline"
+               onClick={() => void handleExport()}
+                disabled={exporting}
+                aria-busy={exporting}
+                aria-label={exporting ? "Export is being generated" : "Export staff requests to Excel"}
+                className="h-10 min-w-32 gap-2"
+              >
+                {exporting ? (
+                  <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Download className="h-4 w-4" aria-hidden="true" />
+                )}
+                <span>{exporting ? "Exporting…" : "Export Excel"}</span>
+
+             </Button>
+           </div>
+
         }
         sortOptions={sortOptions}
         enableColumnSorting={true}
@@ -481,8 +547,10 @@ export function StaffRequestsPage() {
                 onCleanFileChange={(file) => { setCleanCsv(file); setPreviewResult(null); setImportStage("idle"); }}
                 onResponsesFileChange={(file) => { setResponsesCsv(file); setPreviewResult(null); setImportStage("idle"); }}
                 onPreview={() => void handlePreview()}
-                onConfirm={() => void handleImport()}
-                onBack={() => setImportStage("idle")}
+                 onConfirm={() => void handleImport()}
+                 onBack={() => setImportStage("idle")}
+
+
                />
              </>
            ) : undefined}
