@@ -8,6 +8,7 @@ import {
   emailAssessmentSoa,
   getAssessment,
   updateAssessmentStatus,
+  formatEmail,
   type AssessmentStatus,
 } from "./api";
 import { useLedgerBalance, useLedgerRoster } from "../ledger/queries";
@@ -358,7 +359,7 @@ export function AssessmentEdit() {
               <div className="rounded-xl border border-slate-100 px-4">
                 <Detail label="Full Name" value={displayName} />
                 <Detail label="Student ID" value={assessment.student_id} />
-                <Detail label="Email" value={assessment.email} />
+                <Detail label="Email" value={formatEmail(assessment.email)} />
                 <Detail label="Contact Number" value={assessment.contact_num} />
                 <Detail label="Address" value={assessment.address} />
               </div>
@@ -607,11 +608,11 @@ export function AssessmentEdit() {
                 <label className="block text-sm font-medium text-slate-700">
                   To
                 </label>
-                <Input
-                  value={assessment.email}
-                  disabled
-                  className="bg-slate-50 text-slate-600"
-                />
+                 <Input
+                   value={formatEmail(assessment.email)}
+                   disabled
+                   className="bg-slate-50 text-slate-600"
+                 />
               </div>
               <div className="space-y-2">
                 <label className="block text-sm font-medium text-slate-700">

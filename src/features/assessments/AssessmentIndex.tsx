@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, useTransition, type SubmitEvent } from "react";
+import { useEffect, useRef, useState, useTransition, type SubmitEvent } from "react";
 import { Link } from "react-router";
 import { format, parseISO } from "date-fns";
 import { useCurrentUser } from "../auth/queries";
@@ -9,6 +9,9 @@ import {
   ArrowUpDown,
   CalendarIcon,
   Columns3,
+  Download,
+  LoaderCircle,
+  Upload,
   Funnel,
   Pencil,
   RefreshCw,
@@ -16,9 +19,19 @@ import {
   Trash2,
 } from "lucide-react";
 import type { AssessmentItem as Assessment, AssessmentFilterParams as AssessmentFilters } from "./api";
-import { getAssessmentCourses, deleteAssessment } from "./api";
+import {
+  deleteAssessment,
+  downloadAssessmentExport,
+  exportAssessments,
+  formatEmail,
+  getAssessmentCourses,
+  getAssessmentExport,
+  getAssessmentImport,
+  importAssessments,
+} from "./api";
 import { AssessmentIndexSkeleton } from "./AssessmentIndexSkeleton";
 import { useAssessments } from "./queries";
+import { toast } from "sonner";
 import {
   Card,
   CardContent,
@@ -255,6 +268,10 @@ export function AssessmentIndex() {
   const [dateTo, setDateTo] = useState("");
   const [goToPage, setGoToPage] = useState("");
   const [refreshCooldown, setRefreshCooldown] = useState(0);
+  const [exporting, setExporting] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const exportPollingRef = useRef<number | null>(null);
+  const importPollingRef = useRef<number | null>(null);
   const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>(() => {
     const defaults = { course: true, enrolledUnder: true, schoolYear: true, semester: true, submitted: true, status: true };
     if (typeof window === "undefined") return defaults;
@@ -271,6 +288,86 @@ export function AssessmentIndex() {
     queryFn: ({ signal }) => getAssessmentCourses(signal),
     staleTime: 300_000,
   });
+
+  const hasAppliedFilters = Boolean(
+    filters.search || filters.status || filters.course_id || filters.enrolled_under ||
+    filters.semester || filters.sy_last_attended || filters.date_from || filters.date_to,
+  );
+
+  const handleExport = async () => {
+    if (exporting || !hasAppliedFilters) return;
+    setExporting(true);
+    try {
+      const { data: batch } = await exportAssessments(filters);
+      const poll = async () => {
+        try {
+          const { data: status } = await getAssessmentExport(batch.id);
+          if (status.status === "completed") {
+            const blob = await downloadAssessmentExport(batch.id);
+            const url = URL.createObjectURL(blob);
+            const anchor = document.createElement("a");
+            anchor.href = url;
+            anchor.download = status.file_name ?? "assessments.xlsx";
+            anchor.click();
+            URL.revokeObjectURL(url);
+            setExporting(false);
+            toast.success("Assessments exported successfully.");
+            return;
+          }
+          if (status.status === "failed") {
+            setExporting(false);
+            toast.error(status.error ?? "Export failed.");
+            return;
+          }
+          exportPollingRef.current = window.setTimeout(() => void poll(), 2000);
+        } catch (error) {
+          setExporting(false);
+          toast.error(error instanceof Error ? error.message : "Unable to check export status.");
+        }
+      };
+      exportPollingRef.current = window.setTimeout(() => void poll(), 1000);
+    } catch (error) {
+      setExporting(false);
+      toast.error(error instanceof Error ? error.message : "Export failed.");
+    }
+  };
+
+  const handleImport = async (file: File) => {
+    if (importing) return;
+    setImporting(true);
+    try {
+      const { data: batch } = await importAssessments(file);
+      const poll = async () => {
+        try {
+          const { data: status } = await getAssessmentImport(batch.id);
+          if (status.status === "completed") {
+            setImporting(false);
+            toast.success(`Import complete${status.imported === undefined ? "" : `: ${status.imported} imported`}.`);
+            await queryClient.invalidateQueries({ queryKey: ["assessments"] });
+            return;
+          }
+          if (status.status === "failed") {
+            setImporting(false);
+            toast.error(status.error ?? "Import failed.");
+            return;
+          }
+          importPollingRef.current = window.setTimeout(() => void poll(), 2000);
+        } catch (error) {
+          setImporting(false);
+          toast.error(error instanceof Error ? error.message : "Unable to check import status.");
+        }
+      };
+      importPollingRef.current = window.setTimeout(() => void poll(), 1000);
+    } catch (error) {
+      setImporting(false);
+      toast.error(error instanceof Error ? error.message : "Import failed.");
+    }
+  };
+
+  useEffect(() => () => {
+    if (exportPollingRef.current) window.clearTimeout(exportPollingRef.current);
+    if (importPollingRef.current) window.clearTimeout(importPollingRef.current);
+  }, []);
 
   useEffect(() => {
     if (refreshCooldown <= 0) return;
@@ -457,8 +554,17 @@ export function AssessmentIndex() {
                     </div>
                   </PopoverContent>
                 </Popover>
-              </div>
-              <div className="w-full overflow-x-auto rounded-xl border border-border/70 bg-muted/20 p-3">
+                 <Button type="button" variant="outline" onClick={handleExport} disabled={!hasAppliedFilters || exporting} title={hasAppliedFilters ? "Export filtered assessments" : "Apply a filter before exporting"} className="h-10 shrink-0 gap-1.5 rounded-xl px-3">
+                   {exporting ? <LoaderCircle className="size-4 animate-spin" /> : <Download className="size-4" />}
+                   <span className="hidden sm:inline">{exporting ? "Exporting..." : "Export Excel"}</span>
+                 </Button>
+                 <label className="inline-flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl border border-input px-3 text-sm hover:bg-muted has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
+                   {importing ? <LoaderCircle className="size-4 animate-spin" /> : <Upload className="size-4" />}
+                   <span className="hidden sm:inline">{importing ? "Importing..." : "Import CSV"}</span>
+                   <input type="file" accept=".csv,text/csv" className="sr-only" disabled={importing} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void handleImport(file); }} />
+                 </label>
+               </div>
+               <div className="w-full overflow-x-auto rounded-xl border border-border/70 bg-muted/20 p-3">
                 <table className="w-full min-w-190 table-fixed border-collapse">
                   <thead>
                     <tr>
@@ -597,9 +703,9 @@ export function AssessmentIndex() {
                          <p className="truncate font-semibold text-foreground">
                            {fullName(assessment)}
                          </p>
-                         <p className="truncate text-xs text-muted-foreground">
-                           {assessment.email}
-                         </p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {formatEmail(assessment.email)}
+                          </p>
                        </div>
                      </TableCell>
                     {visibleColumns.course && (
