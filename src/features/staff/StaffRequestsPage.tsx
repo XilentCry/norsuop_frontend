@@ -508,7 +508,7 @@ export function StaffRequestsPage() {
               <span>Send Email</span>
             </Button>
             {canImport && (
-              <Button type="button" onClick={() => setIsImportDialogOpen(true)} className="h-10 min-w-32 gap-2 rounded-lg px-4">
+              <Button type="button" onClick={() => setIsImportDialogOpen(true)} className="h-10 min-w-32 gap-2 rounded-lg px-4 bg-[#0062cc] text-white hover:bg-[#0055b3] dark:bg-[#0062cc] dark:text-white dark:hover:bg-[#0055b3]">
                 <Upload className="size-4 shrink-0" />
                 <span>Import CSV</span>
               </Button>
@@ -540,40 +540,41 @@ export function StaffRequestsPage() {
         sort={activeFilters.sort}
         direction={activeFilters.direction}
         onSortChange={handleSortChange}
-        filterActions={canImport ? (
-          <ImportPreviewDialog
-            open={isImportDialogOpen}
-            onOpenChange={(open) => {
-              setIsImportDialogOpen(open);
-              // Keep an active batch observable after the dialog is closed.
-              if (!open && (!importBatch || ["completed", "failed", "cancelled"].includes(importBatch.status))) {
-                resetImportState();
-              }
-            }}
-            stage={importStage}
-            cleanCsv={cleanCsv}
-            responsesCsv={responsesCsv}
-            previewResult={previewResult}
-            selectedCount={selectedReferences.size}
-            progress={importBatch && importStage !== "previewed" ? { status: importStage, processed: importBatch.processed, total: importBatch.total, error: importBatch.error ?? importBatch.error_message } : null}
-            onCleanFileChange={(file) => { setCleanCsv(file); setPreviewResult(null); setImportStage("idle"); }}
-            onResponsesFileChange={(file) => { setResponsesCsv(file); setPreviewResult(null); setImportStage("idle"); }}
-            onPreview={() => void handlePreview()}
-            onConfirm={() => void handleImport()}
-            onBack={() => setImportStage("idle")}
+        filterActions={
+          canImport ? (
+            <ImportPreviewDialog
+              open={isImportDialogOpen}
+              onOpenChange={(open) => {
+                setIsImportDialogOpen(open);
+                // Keep an active batch observable after the dialog is closed.
+                if (!open && (!importBatch || ["completed", "failed", "cancelled"].includes(importBatch.status))) {
+                  resetImportState();
+                }
+              }}
+              stage={importStage}
+              cleanCsv={cleanCsv}
+              responsesCsv={responsesCsv}
+              previewResult={previewResult}
+              selectedCount={selectedReferences.size}
+              progress={importBatch && importStage !== "previewed" ? { status: importStage, processed: importBatch.processed, total: importBatch.total, error: importBatch.error ?? importBatch.error_message } : null}
+              onCleanFileChange={(file) => { setCleanCsv(file); setPreviewResult(null); setImportStage("idle"); }}
+              onResponsesFileChange={(file) => { setResponsesCsv(file); setPreviewResult(null); setImportStage("idle"); }}
+              onPreview={() => void handlePreview()}
+              onConfirm={() => void handleImport()}
+              onBack={() => setImportStage("idle")}
 
 
-          />
-        ) : undefined}
+            />
+          ) : undefined}
       />
-      <DeleteConfirmation
+      < DeleteConfirmation
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
         isPending={deleteMutation.isPending}
         description={`Are you sure you want to delete request ${deleteTarget?.ref}? This action cannot be undone.`}
       />
-      <BulkEmailModal open={isEmailModalOpen} onOpenChange={setIsEmailModalOpen} />
-    </div>
+      < BulkEmailModal open={isEmailModalOpen} onOpenChange={setIsEmailModalOpen} />
+    </div >
   );
 }
