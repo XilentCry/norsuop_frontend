@@ -15,7 +15,7 @@ import RequestTable, { type SortOptionDef, type StatusOption } from "@/component
 import { Skeleton } from "@/components/ui/skeleton";
 import { DeleteConfirmation } from "@/components/ui/delete-confirmation";
 import { BulkEmailModal } from "./BulkEmailModal";
-import { toast } from "sonner";
+import { useToast } from "@/hooks/use-toast";
 
 const currencyFormatter = new Intl.NumberFormat("en-PH", {
   style: "currency",
@@ -70,6 +70,7 @@ const sortOptions: SortOptionDef[] = [
 ];
 
 export function StaffRequestsPage() {
+  const { success, error } = useToast();
   const [, startTransition] = useTransition();
 
   // Filters state
@@ -117,10 +118,10 @@ export function StaffRequestsPage() {
     if (!deleteTarget) return;
     deleteMutation.mutate(deleteTarget.id, {
       onSuccess: () => {
-        toast.success(`Request ${deleteTarget.ref} deleted successfully`);
+        success(`Request ${deleteTarget.ref} deleted successfully`);
       },
-      onError: (error) => {
-        toast.error(error instanceof Error ? error.message : "Failed to delete request");
+      onError: (err) => {
+        error(err instanceof Error ? err.message : "Failed to delete request");
       },
     });
   };
@@ -186,7 +187,7 @@ export function StaffRequestsPage() {
         setImportBatch(response.data);
         pollingRef.current = window.setTimeout(poll, 2000);
       } catch (error) {
-        toast.error(error instanceof Error ? error.message : "Unable to check import status");
+        error(error instanceof Error ? error.message : "Unable to check import status");
         pollingRef.current = window.setTimeout(poll, 5000);
       }
     };
@@ -202,13 +203,13 @@ export function StaffRequestsPage() {
         setSelectedReferences(new Set(importBatch.result.details.filter((detail) => detail.selectable && detail.reference_number).map((detail) => detail.reference_number!)));
         setImportStage("previewed");
       } else {
-        toast.success(`Import complete: ${importBatch.imported ?? 0} imported, ${importBatch.updated ?? 0} updated, ${importBatch.skipped ?? 0} skipped.`);
+        success(`Import complete: ${importBatch.imported ?? 0} imported, ${importBatch.updated ?? 0} updated, ${importBatch.skipped ?? 0} skipped.`);
         resetImportState();
         setIsImportDialogOpen(false);
         void query.refetch();
       }
     } else if (importBatch.status === "failed" || importBatch.status === "cancelled") {
-      toast.error(importBatch.error ?? importBatch.error_message ?? `Import ${importBatch.status}`);
+      error(importBatch.error ?? importBatch.error_message ?? `Import ${importBatch.status}`);
       setImportStage(importBatch.operation === "preview" ? "idle" : "previewed");
     }
   }, [importBatch]);
@@ -220,7 +221,7 @@ export function StaffRequestsPage() {
       const result = await createOrderOfPaymentImport(cleanCsv, responsesCsv ?? undefined, "preview");
       setImportBatch(result.data);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Preview failed");
+      error(error instanceof Error ? error.message : "Preview failed");
       setImportStage("idle");
     }
   };
@@ -244,24 +245,24 @@ export function StaffRequestsPage() {
             anchor.remove();
             URL.revokeObjectURL(url);
             setExporting(false);
-            toast.success("Staff requests exported successfully.");
+            success("Staff requests exported successfully.");
             return;
           }
           if (status.status === "failed") {
             setExporting(false);
-            toast.error(status.error ?? "Export failed");
+            error(status.error ?? "Export failed");
             return;
           }
           exportPollingRef.current = window.setTimeout(() => void poll(), 2000);
         } catch (error) {
           setExporting(false);
-          toast.error(error instanceof Error ? error.message : "Unable to check export status");
+          error(error instanceof Error ? error.message : "Unable to check export status");
         }
       };
       exportPollingRef.current = window.setTimeout(() => void poll(), 1000);
     } catch (error) {
       setExporting(false);
-      toast.error(error instanceof Error ? error.message : "Export failed");
+      error(error instanceof Error ? error.message : "Export failed");
     }
   };
 
@@ -276,7 +277,7 @@ export function StaffRequestsPage() {
       const result = await createOrderOfPaymentImport(cleanCsv, responsesCsv ?? undefined, "commit", [...selectedReferences]);
       setImportBatch(result.data);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Import failed");
+      error(error instanceof Error ? error.message : "Import failed");
       setImportStage("previewed");
     }
   };
@@ -353,9 +354,9 @@ export function StaffRequestsPage() {
       header: "Status",
       sortable: "status",
       width: "140px",
-       align: "left" as const,
-       render: (req: StaffRequest) => {
-         const status = req.staff_input?.status ?? "unprocessed";
+      align: "left" as const,
+      render: (req: StaffRequest) => {
+        const status = req.staff_input?.status ?? "unprocessed";
         return <StatusBadge status={status} />;
       },
     },
@@ -363,8 +364,8 @@ export function StaffRequestsPage() {
       header: "Date Submitted",
       sortable: "created_at",
       width: "160px",
-       align: "left" as const,
-       render: (req: StaffRequest) => <span className="text-xs text-muted-foreground whitespace-nowrap">{formatDate(req.created_at)}</span>,
+      align: "left" as const,
+      render: (req: StaffRequest) => <span className="text-xs text-muted-foreground whitespace-nowrap">{formatDate(req.created_at)}</span>,
     },
   ], []);
 
@@ -490,33 +491,33 @@ export function StaffRequestsPage() {
         onFilterReset={handleResetFilters}
         onReload={handleReload}
         customToolbar={
-           <div className="flex items-center gap-2">
-             <Button
-               type="button"
-               onClick={handleOpenEmailModal}
-               className="h-10 gap-2 rounded-lg bg-emerald-700 px-4 text-white hover:bg-emerald-800"
-             >
-               <Mail className="h-4 w-4" />
-               <span>Send Email</span>
-             </Button>
-             <Button
-               type="button"
-               variant="outline"
-               onClick={() => void handleExport()}
-                disabled={exporting}
-                aria-busy={exporting}
-                aria-label={exporting ? "Export is being generated" : "Export staff requests to Excel"}
-                className="h-10 min-w-32 gap-2"
-              >
-                {exporting ? (
-                  <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Download className="h-4 w-4" aria-hidden="true" />
-                )}
-                <span>{exporting ? "Exporting…" : "Export Excel"}</span>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              onClick={handleOpenEmailModal}
+              className="h-10 gap-2 rounded-lg bg-emerald-700 px-4 text-white hover:bg-emerald-800"
+            >
+              <Mail className="h-4 w-4" />
+              <span>Send Email</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => void handleExport()}
+              disabled={exporting}
+              aria-busy={exporting}
+              aria-label={exporting ? "Export is being generated" : "Export staff requests to Excel"}
+              className="h-10 min-w-32 gap-2"
+            >
+              {exporting ? (
+                <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Download className="h-4 w-4" aria-hidden="true" />
+              )}
+              <span>{exporting ? "Exporting…" : "Export Excel"}</span>
 
-             </Button>
-           </div>
+            </Button>
+          </div>
 
         }
         sortOptions={sortOptions}
@@ -525,36 +526,36 @@ export function StaffRequestsPage() {
         actionsWidth="100px"
         sort={activeFilters.sort}
         direction={activeFilters.direction}
-         onSortChange={handleSortChange}
-          filterActions={canImport ? (
-            <>
-              <Button type="button" onClick={() => setIsImportDialogOpen(true)} className="h-10 min-w-0 w-full gap-2 overflow-hidden rounded-lg px-2 sm:px-3"><Upload className="size-4 shrink-0" /><span className="truncate">Import CSV</span></Button>
-              <ImportPreviewDialog
-                open={isImportDialogOpen}
-                 onOpenChange={(open) => {
-                   setIsImportDialogOpen(open);
-                   // Keep an active batch observable after the dialog is closed.
-                   if (!open && (!importBatch || ["completed", "failed", "cancelled"].includes(importBatch.status))) {
-                     resetImportState();
-                   }
-                 }}
-                stage={importStage}
-                cleanCsv={cleanCsv}
-                responsesCsv={responsesCsv}
-                previewResult={previewResult}
-                 selectedCount={selectedReferences.size}
-                 progress={importBatch && importStage !== "previewed" ? { status: importStage, processed: importBatch.processed, total: importBatch.total, error: importBatch.error ?? importBatch.error_message } : null}
-                onCleanFileChange={(file) => { setCleanCsv(file); setPreviewResult(null); setImportStage("idle"); }}
-                onResponsesFileChange={(file) => { setResponsesCsv(file); setPreviewResult(null); setImportStage("idle"); }}
-                onPreview={() => void handlePreview()}
-                 onConfirm={() => void handleImport()}
-                 onBack={() => setImportStage("idle")}
+        onSortChange={handleSortChange}
+        filterActions={canImport ? (
+          <>
+            <Button type="button" onClick={() => setIsImportDialogOpen(true)} className="h-10 min-w-3 w-auto gap-2 overflow-hidden rounded-lg px-2 sm:px-3"><Upload className="size-4 shrink-0" /><span className="truncate">Import CSV</span></Button>
+            <ImportPreviewDialog
+              open={isImportDialogOpen}
+              onOpenChange={(open) => {
+                setIsImportDialogOpen(open);
+                // Keep an active batch observable after the dialog is closed.
+                if (!open && (!importBatch || ["completed", "failed", "cancelled"].includes(importBatch.status))) {
+                  resetImportState();
+                }
+              }}
+              stage={importStage}
+              cleanCsv={cleanCsv}
+              responsesCsv={responsesCsv}
+              previewResult={previewResult}
+              selectedCount={selectedReferences.size}
+              progress={importBatch && importStage !== "previewed" ? { status: importStage, processed: importBatch.processed, total: importBatch.total, error: importBatch.error ?? importBatch.error_message } : null}
+              onCleanFileChange={(file) => { setCleanCsv(file); setPreviewResult(null); setImportStage("idle"); }}
+              onResponsesFileChange={(file) => { setResponsesCsv(file); setPreviewResult(null); setImportStage("idle"); }}
+              onPreview={() => void handlePreview()}
+              onConfirm={() => void handleImport()}
+              onBack={() => setImportStage("idle")}
 
 
-               />
-             </>
-           ) : undefined}
-       />
+            />
+          </>
+        ) : undefined}
+      />
       <DeleteConfirmation
         open={!!deleteTarget}
         onOpenChange={(open) => !open && setDeleteTarget(null)}

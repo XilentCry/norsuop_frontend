@@ -80,7 +80,7 @@ import {
   type StaffStudent,
   type CreateStudentPayload,
 } from "./api";
-import { toast } from "sonner";
+import { useToast } from "@/hooks/use-toast";
 import { useCurrentUser } from "../auth/queries";
 
 interface FormInput {
@@ -332,6 +332,7 @@ const ReadOnlyRow = ({
 };
 
 export function StaffRequestDetailPage() {
+  const { success, error: toastError } = useToast();
   const params = useParams();
   const id = Number(params.id);
 
@@ -552,7 +553,7 @@ export function StaffRequestDetailPage() {
     onSuccess: () => {
       refetch();
       setIsProcessing(false);
-      toast.success('Request processed successfully.');
+      success('Request processed successfully.');
     },
   });
 
@@ -569,7 +570,7 @@ export function StaffRequestDetailPage() {
   const updateNoteMutation = useMutation({
     mutationFn: ({ id, note }: { id: number; note: string }) => updateStaffRequestNote(id, note),
     onSuccess: () => { refetch(); setIsEditingNote(false); toast.success("Request note saved successfully."); },
-    onError: (error) => toast.error("Failed to save note: " + (error as Error).message),
+    onError: (err) => toastError("Failed to save note: " + (err as Error).message),
   });
 
   const updateDetailsMutation = useMutation({
@@ -581,9 +582,9 @@ export function StaffRequestDetailPage() {
       setIsEditingPaymentInfo(false);
       toast.success('Request details saved successfully.');
     },
-    onError: (error) => {
-      console.error('Update details failed:', error);
-      toast.error('Failed to save changes: ' + (error as Error).message);
+    onError: (err) => {
+      console.error('Update details failed:', err);
+      toastError('Failed to save changes: ' + (err as Error).message);
     },
   });
 
@@ -625,11 +626,11 @@ export function StaffRequestDetailPage() {
       setIsStudentMatchOpen(false);
       toast.success("Student created and linked successfully.");
     },
-    onError: (error) => {
-      if (error instanceof ApiError && error.errors) {
-        setCreateStudentErrors(error.errors);
+    onError: (err) => {
+      if (err instanceof ApiError && err.errors) {
+        setCreateStudentErrors(err.errors);
       }
-      toast.error(error instanceof Error ? error.message : "Failed to create and link student.");
+      toastError(err instanceof Error ? err.message : "Failed to create and link student.");
     },
   });
 
@@ -643,9 +644,9 @@ export function StaffRequestDetailPage() {
       setIsUnlinkConfirmOpen(false);
       toast.success('Student unlinked successfully.');
     },
-    onError: (error) => {
-      console.error('Unlink student failed:', error);
-      toast.error('Failed to unlink student: ' + (error as Error).message);
+    onError: (err) => {
+      console.error('Unlink student failed:', err);
+      toastError('Failed to unlink student: ' + (err as Error).message);
     },
   });
 
@@ -734,7 +735,7 @@ export function StaffRequestDetailPage() {
           toast.success("Order of Payment emailed successfully.");
           setIsEmailPreviewOpen(false);
         },
-        onError: (error) => toast.error("Failed to send email: " + (error as Error).message),
+        onError: (err) => toastError("Failed to send email: " + (err as Error).message),
         onSettled: () => setIsSendingEmail(false),
       }
     );
@@ -759,8 +760,8 @@ export function StaffRequestDetailPage() {
         anchor.click();
         URL.revokeObjectURL(objectUrl);
       }
-    } catch (error) {
-      toast.error(`Unable to ${type} document: ${error instanceof Error ? error.message : "Please try again."}`);
+    } catch (err) {
+      toastError(`Unable to ${type} document: ${err instanceof Error ? err.message : "Please try again."}`);
     } finally {
       setDocumentAction(null);
     }

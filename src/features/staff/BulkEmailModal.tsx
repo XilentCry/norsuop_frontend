@@ -23,7 +23,7 @@ import {
 import { Badge, StatusBadge } from "@/components/ui/badge";
 import { getEmailRecipients } from "./api";
 import { useBulkEmailOp } from "./mutations";
-import { toast } from "sonner";
+import { useToast } from "@/hooks/use-toast";
 
 interface EmailRecipient {
   id: number;
@@ -99,6 +99,7 @@ function buildEmailPreviewHtml(
 }
 
 export function BulkEmailModal({ open, onOpenChange }: BulkEmailModalProps) {
+  const { success, error } = useToast();
   const [emailTarget, setEmailTarget] = useState<EmailTarget>('specific');
   const [emailSearch, setEmailSearch] = useState('');
   const [emailSubject, setEmailSubject] = useState('');
@@ -152,7 +153,7 @@ export function BulkEmailModal({ open, onOpenChange }: BulkEmailModalProps) {
       })
       .catch(() => {
         if (cancelled) return;
-        toast.error('Failed to load recipients.');
+        error('Failed to load recipients.');
         setIsLoadingRecipients(false);
       });
 
@@ -230,7 +231,7 @@ export function BulkEmailModal({ open, onOpenChange }: BulkEmailModalProps) {
     isSendingRef.current = true;
     const ids = computeTargetIds();
     if (ids.length === 0) {
-      toast.error('No eligible recipients selected.');
+      error('No eligible recipients selected.');
       isSendingRef.current = false;
       return;
     }
@@ -241,12 +242,12 @@ export function BulkEmailModal({ open, onOpenChange }: BulkEmailModalProps) {
         subject: emailSubject || undefined,
         note: emailNote || undefined,
       });
-      toast.success(res.message ?? `Emails sent to ${ids.length} recipient(s).`);
+      success(res.message ?? `Emails sent to ${ids.length} recipient(s).`);
       onOpenChange(false);
     } catch (err) {
       console.error('Bulk email error:', err);
       const message = err instanceof Error ? err.message : 'Failed to send emails. Please try again.';
-      toast.error(message);
+      error(message);
     } finally {
       setIsSendingEmail(false);
       isSendingRef.current = false;

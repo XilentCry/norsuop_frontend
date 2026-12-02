@@ -122,7 +122,7 @@ export const STATUS_COLORS = {
   green: "bg-emerald-500",
   "light-green": "bg-green-300",
   "dark-green": "bg-green-600",
-  blue: "bg-blue-500",
+  blue: "bg-blue-200",
   purple: "bg-violet-500",
   red: "bg-rose-500",
   orange: "bg-amber-500",
@@ -422,8 +422,8 @@ export default function RequestTable<T extends { id: number | string }>({
                 />
               </div>
 
-<div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-2">
-                 <label className="text-xs font-medium text-muted-foreground">Date Range</label>
+              <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-2">
+                <label className="text-xs font-medium text-muted-foreground">Date Range</label>
                 <div className="flex h-10 min-w-0 items-center overflow-hidden rounded-lg border border-input bg-transparent focus-within:ring-2 focus-within:ring-ring/50">
                   <input
                     id="rt-date-from"
@@ -445,47 +445,47 @@ export default function RequestTable<T extends { id: number | string }>({
                 </div>
               </div>
 
-<div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-5">
-                  <span className="invisible block text-xs font-medium" aria-hidden="true">
-                    Import
-                 </span>
-                 <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-4">
-                   <Button type="submit" className="h-10 min-w-0 w-full gap-2 overflow-hidden rounded-lg bg-[#0062cc] text-white hover:bg-[#0055b3] dark:bg-[#0062cc] dark:text-white dark:hover:bg-[#0055b3]">
-                   <Filter className="h-4 w-4 shrink-0" />
-                   <span className="truncate">Filter</span>
-                 </Button>
-                {onReload && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-10 min-w-0 w-full rounded-lg px-2 sm:px-3"
-                    onClick={handleReload}
-                    disabled={isReloading || reloadCountdown > 0}
-                    title={reloadCountdown > 0 ? `Reload available in ${reloadCountdown}s` : "Reload table data (5s cooldown)"}
-                  >
-                    {isReloading ? (
-                      <>
-                        <RefreshCw className="h-4 w-4 shrink-0 animate-spin" />
-                        <span className="truncate">Reloading...</span>
-                      </>
-                    ) : reloadCountdown > 0 ? (
-                      <>
-                        <RefreshCw className="h-4 w-4 shrink-0" />
-                        <span className="truncate">Reload in {reloadCountdown}s</span>
-                      </>
-                    ) : (
-                      <>
-                        <RefreshCw className="h-4 w-4 shrink-0" />
-                        <span>Reload</span>
-                      </>
-                    )}
+              <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-3">
+                <span className="invisible block text-xs font-medium" aria-hidden="true">
+                  Import
+                </span>
+                <div className="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4">
+                  <Button type="submit" className="h-10 min-w-0 w-auto gap-2 overflow-hidden rounded-lg bg-[#0062cc] text-white hover:bg-[#0055b3] dark:bg-[#0062cc] dark:text-white dark:hover:bg-[#0055b3]">
+                    <Filter className="h-4 w-4 shrink-0" />
+                    <span className="truncate">Filter</span>
                   </Button>
-                )}
-                 <Button type="button" variant="outline" className="h-10 min-w-0 w-full overflow-hidden rounded-lg px-2 sm:px-3" onClick={onFilterReset}>
+                  {onReload && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-10 min-w-0 w-auto rounded-lg px-2 sm:px-3"
+                      onClick={handleReload}
+                      disabled={isReloading || reloadCountdown > 0}
+                      title={reloadCountdown > 0 ? `Reload available in ${reloadCountdown}s` : "Reload table data (5s cooldown)"}
+                    >
+                      {isReloading ? (
+                        <>
+                          <RefreshCw className="h-4 w-4 shrink-0 animate-spin" />
+                          <span className="truncate">Reloading...</span>
+                        </>
+                      ) : reloadCountdown > 0 ? (
+                        <>
+                          <RefreshCw className="h-4 w-4 shrink-0" />
+                          <span className="truncate">Reload in {reloadCountdown}s</span>
+                        </>
+                      ) : (
+                        <>
+                          <RefreshCw className="h-4 w-4 shrink-0" />
+                          <span>Reload</span>
+                        </>
+                      )}
+                    </Button>
+                  )}
+                  <Button type="button" variant="outline" className="h-10 min-w-0 w-auto overflow-hidden rounded-lg px-2 sm:px-3" onClick={onFilterReset}>
                     <span className="truncate">Clear Filter</span>
                   </Button>
                   {filterActions}
-                 </div>
+                </div>
               </div>
             </div>
           </form>
@@ -549,7 +549,7 @@ export default function RequestTable<T extends { id: number | string }>({
                       {col.sortable ? (
                         <button
                           type="button"
-                           onClick={() => handleSortClick(String(col.sortable))}
+                          onClick={() => handleSortClick(String(col.sortable))}
                           className={cn(
                             "flex w-full items-center gap-1.5 rounded-sm py-1 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset focus-visible:outline-none",
                             col.align === "right" && "text-right",
