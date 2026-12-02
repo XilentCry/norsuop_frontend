@@ -1,4 +1,4 @@
-import { api } from "../../api/client";
+import { api, binary } from "../../api/client";
 
 export type BankAccount = {
   id: number;
@@ -116,6 +116,35 @@ export function getStaffRequests(filters: StaffFilters, signal?: AbortSignal) {
     if (value !== undefined && value !== "") query.set(key, String(value));
   });
   return api<StaffRequestList>(`/api/v1/staff/requests?${query}`, { signal });
+}
+
+export type StaffRequestExportBatch = {
+  id: string;
+  status: "queued" | "processing" | "completed" | "failed";
+  error?: string | null;
+  file_name?: string | null;
+};
+
+export function exportStaffRequests(filters: StaffFilters) {
+  const payload = Object.fromEntries(
+    Object.entries(filters).filter(([key, value]) =>
+      !["page", "per_page"].includes(key) && value !== undefined && value !== "",
+    ),
+  );
+  return api<{ data: StaffRequestExportBatch }>("/api/v1/staff/requests/export", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getStaffRequestExport(id: string) {
+  return api<{ data: StaffRequestExportBatch }>(
+    `/api/v1/staff/requests/exports/${encodeURIComponent(id)}`,
+  );
+}
+
+export function downloadStaffRequestExport(id: string): Promise<Blob> {
+  return binary(`/api/v1/staff/requests/exports/${encodeURIComponent(id)}/download`, {}, 120_000);
 }
 
 export type StaffRequestDetail = {
