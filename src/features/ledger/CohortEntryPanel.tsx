@@ -367,7 +367,9 @@ export function CohortEntryPanel({
               />
               <select
                 value=""
-                onChange={(e) => e.target.value && setParticulars(e.target.value)}
+                onChange={(e) =>
+                  e.target.value && setParticulars(e.target.value)
+                }
                 className="h-9 w-28 rounded-lg border border-input bg-card px-2 text-xs"
                 aria-label="Particulars presets"
               >
@@ -453,7 +455,9 @@ export function CohortEntryPanel({
               >
                 <option value="">None</option>
                 {LATIN_HONORS.map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
                 ))}
               </select>
             </div>
@@ -568,14 +572,17 @@ export function CohortEntryPanel({
               {rows.length} row{rows.length === 1 ? "" : "s"}
             </span>
           </div>
-          <div className="max-h-[19rem] space-y-1.5 overflow-y-auto pr-1">
+          <div className="max-h-76 space-y-1.5 overflow-y-auto pr-1">
             {rows.length === 0 ? (
               <div className="rounded-lg border border-dashed p-4 text-center text-[11px] text-muted-foreground">
                 No students selected yet.
               </div>
             ) : (
               rows.map((row) => (
-                <div key={row.studentId} className="rounded-lg border bg-card p-2">
+                <div
+                  key={row.studentId}
+                  className="rounded-lg border bg-card p-2"
+                >
                   <div className="mb-1 flex items-center justify-between gap-2">
                     <span className="truncate text-[11px] font-semibold">
                       {row.name}
@@ -612,10 +619,13 @@ export function CohortEntryPanel({
                     <Input
                       type="number"
                       value={
-                        overrides[row.studentId]?.amount ?? row.amount.toFixed(2)
+                        overrides[row.studentId]?.amount ??
+                        row.amount.toFixed(2)
                       }
                       onChange={(e) =>
-                        updateOverride(row.studentId, { amount: e.target.value })
+                        updateOverride(row.studentId, {
+                          amount: e.target.value,
+                        })
                       }
                       className="h-8 rounded-md font-mono text-[11px] font-semibold"
                       aria-label={`${row.name} amount`}
@@ -648,7 +658,9 @@ export function CohortEntryPanel({
                       >
                         <option value="">No honor</option>
                         {LATIN_HONORS.map((option) => (
-                          <option key={option.value} value={option.value}>{option.label}</option>
+                          <option key={option.value} value={option.value}>
+                            {option.label}
+                          </option>
                         ))}
                       </select>
                     ) : (
@@ -677,7 +689,12 @@ export function CohortEntryPanel({
       </div>
 
       <div className="flex items-center justify-end gap-2 border-t pt-3">
-        <Button type="button" variant="outline" onClick={onCancel} disabled={isSubmitting}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onCancel}
+          disabled={isSubmitting}
+        >
           Cancel
         </Button>
         <Button

@@ -158,7 +158,7 @@ export function BulkEmailModal({ open, onOpenChange }: BulkEmailModalProps) {
       });
 
     return () => { cancelled = true; };
-  }, [open]);
+  }, [open, error]);
 
   const eligibleRecipients = allRecipients.filter(row => row.staff_input && row.email);
 

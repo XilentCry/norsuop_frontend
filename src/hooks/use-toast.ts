@@ -1,4 +1,6 @@
-import { toast, type ToastOptions } from "sonner";
+import { toast, type ExternalToast } from "sonner";
+
+export type ToastOptions = ExternalToast;
 
 const successStyle: ToastOptions["style"] = {
   backgroundColor: "#003f7d",
@@ -36,6 +38,5 @@ export function useToast() {
       toast.info(message, { ...options, style: infoStyle }),
     promise: toast.promise,
     dismiss: toast.dismiss,
-    remove: toast.remove,
   };
 }
