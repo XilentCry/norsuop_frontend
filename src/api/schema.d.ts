@@ -944,6 +944,7 @@ export interface components {
         User: {
             id?: number;
             name?: string;
+            code_name?: string | null;
             /** Format: email */
             email?: string;
             /** @enum {string} */
@@ -1672,6 +1673,7 @@ export interface operations {
             content: {
                 "application/json": {
                     name: string;
+                    code_name: string;
                     /** Format: email */
                     email: string;
                     password: string;
