@@ -260,24 +260,37 @@ export function AssessmentEdit() {
     );
   };
 
-  const ledger = (
-    assessment?.enrolled_under === "Graduate"
-      ? "graduate"
-      : assessment?.enrolled_under === "School of Law"
-        ? "law"
-        : null
-  ) as Ledger | null;
+  const graduateRosterQuery = useLedgerRoster("graduate", true);
+  const lawRosterQuery = useLedgerRoster("law", true);
+  const [activeLedger, setActiveLedger] = useState<Ledger>("graduate");
 
-  const studentsQuery = useLedgerRoster(ledger ?? "graduate", Boolean(ledger));
+  const graduateStudents = graduateRosterQuery.data?.data ?? [];
+  const lawStudents = lawRosterQuery.data?.data ?? [];
+
+  const combinedCandidates = [
+    ...graduateStudents.map((s) => ({
+      key: `graduate:${s.id}`,
+      name: s.name,
+      studentId: s.student_number,
+      ledger: "graduate" as Ledger,
+    })),
+    ...lawStudents.map((s) => ({
+      key: `law:${s.id}`,
+      name: s.name,
+      studentId: s.student_number,
+      ledger: "law" as Ledger,
+    })),
+  ];
+
   const balanceQuery = useLedgerBalance(
-    ledger ?? "graduate",
+    activeLedger,
     selectedLedgerStudentId ?? undefined,
   );
 
   const canonicalLedgerStudentKey = assessment?.ledgerStatement?.selectedStudent?.key ?? "";
   const ledgerStudentKey =
     selectedLedgerStudentKey ||
-    (selectedLedgerStudentId && ledger ? `${ledger}:${selectedLedgerStudentId}` : canonicalLedgerStudentKey);
+    (selectedLedgerStudentId ? `${activeLedger}:${selectedLedgerStudentId}` : canonicalLedgerStudentKey);
   const availableCandidates = assessment?.ledgerStatement?.candidates ?? [];
 
   const emailMutation = useMutation({
@@ -304,22 +317,35 @@ export function AssessmentEdit() {
   });
 
   useEffect(() => {
-    const students = studentsQuery.data?.data ?? [];
-    if (ledger && assessment?.student_id && selectedLedgerStudentId === null) {
-      const matchingStudent = students.find((s) => s.student_number === assessment.student_id);
-      if (matchingStudent) {
-        setSelectedLedgerStudentId(matchingStudent.id);
-        setSelectedLedgerStudentKey(`${ledger}:${matchingStudent.id}`);
+    if (assessment) {
+      if (assessment.enrolled_under === "School of Law") {
+        setActiveLedger("law");
+      } else if (assessment.enrolled_under === "Graduate") {
+        setActiveLedger("graduate");
+      }
+
+      if (assessment?.student_id && selectedLedgerStudentId === null) {
+        const matchingStudent = combinedCandidates.find((s) => s.studentId === assessment.student_id);
+        if (matchingStudent) {
+          setActiveLedger(matchingStudent.ledger);
+          const numericId = Number(matchingStudent.key.split(":")[1]);
+          setSelectedLedgerStudentId(numericId);
+          setSelectedLedgerStudentKey(matchingStudent.key);
+        }
+      }
+      const selectedCandidate = assessment?.ledgerStatement?.selectedStudent;
+      if (selectedCandidate && selectedLedgerStudentId === null) {
+        const [ledgerPart, idPart] = selectedCandidate.key.split(":");
+        const parsedLedger = (ledgerPart === "law" ? "law" : "graduate") as Ledger;
+        const numericId = Number(idPart || selectedCandidate.pdfQueryValue);
+        if (Number.isInteger(numericId) && numericId > 0) {
+          setActiveLedger(parsedLedger);
+          setSelectedLedgerStudentId(numericId);
+          setSelectedLedgerStudentKey(selectedCandidate.key);
+        }
       }
     }
-    const selectedCandidate = assessment?.ledgerStatement?.selectedStudent;
-    if (selectedCandidate && selectedLedgerStudentId === null) {
-      const numericId = Number(selectedCandidate.pdfQueryValue);
-      if (Number.isInteger(numericId) && numericId > 0) {
-        setSelectedLedgerStudentId(numericId);
-      }
-    }
-  }, [assessment, ledger, selectedLedgerStudentId, studentsQuery.data]);
+  }, [assessment, selectedLedgerStudentId, combinedCandidates]);
 
   if (assessmentQuery.isPending)
     return <div className="p-6 text-muted-foreground">Loading assessment...</div>;
@@ -366,11 +392,30 @@ export function AssessmentEdit() {
   </body>
 </html>`;
 
-  const records = (balanceQuery.data?.transactions ?? []).filter(
-    (r) =>
-      r.academic_term?.school_year === assessment.sy_last_attended &&
-      r.academic_term?.semester === assessment.semester,
-  );
+  const allTransactions = balanceQuery.data?.transactions ?? [];
+  const normalizeSy = (sy?: string) => (sy ?? "").trim().replace(/^sy\s+/i, "").toLowerCase();
+  const normalizeSem = (sem?: string) => {
+    const s = (sem ?? "").trim().toLowerCase();
+    if (s.includes('1') || s.includes('first')) return 'first';
+    if (s.includes('2') || s.includes('second')) return 'second';
+    if (s.includes('sum') || s.includes('mid') || s.includes('3')) return 'summer';
+    return s;
+  };
+
+  const termFilteredRecords = allTransactions.filter((r) => {
+    const recordSy = normalizeSy(r.academic_term?.school_year);
+    const assessmentSy = normalizeSy(assessment.sy_last_attended);
+    const recordSem = normalizeSem(r.academic_term?.semester);
+    const assessmentSem = normalizeSem(assessment.semester);
+
+    const syMatches = !assessmentSy || !recordSy || recordSy === assessmentSy;
+    const semMatches = !assessmentSem || !recordSem || recordSem === assessmentSem;
+
+    return syMatches && semMatches;
+  });
+
+  const records = termFilteredRecords.length > 0 ? termFilteredRecords : allTransactions;
+  const isFallbackRecords = termFilteredRecords.length === 0 && allTransactions.length > 0;
   const summary = records.reduce(
     (totals, r) => {
       const amount = Number(r.amount ?? 0);
@@ -384,14 +429,9 @@ export function AssessmentEdit() {
     { total_charges: 0, total_payments: 0, outstanding_balance: 0 },
   );
 
-  const studentCandidates = studentsQuery.data?.data ?? [];
   const statementCandidates = availableCandidates.length
     ? availableCandidates
-    : studentCandidates.map((s) => ({
-        key: `${ledger}:${s.id}`,
-        name: s.name,
-        studentId: s.student_number,
-      }));
+    : combinedCandidates;
   const filteredStudentCandidates = statementCandidates.filter((s) => {
     const term = studentSearch.trim().toLowerCase();
     return !term || `${s.name} ${s.studentId ?? ""}`.toLowerCase().includes(term);
@@ -739,7 +779,7 @@ export function AssessmentEdit() {
                 type="button"
                 variant="outline"
                 onClick={() => setIsChangingStudent((current) => !current)}
-                disabled={studentCandidates.length === 0}
+                disabled={statementCandidates.length === 0}
               >
                 <Search /> Change Student
               </Button>
@@ -755,7 +795,7 @@ export function AssessmentEdit() {
               </Button>
             </div>
           </CardHeader>
-          {isChangingStudent && ledger && (
+          {isChangingStudent && (
             <div className="border-b border-border bg-blue-50/40 px-4 py-4 sm:px-6">
               <div className="max-w-xl space-y-2">
                 <label className="text-sm font-semibold text-foreground">Select student for statement</label>
@@ -767,7 +807,7 @@ export function AssessmentEdit() {
                   />
                 </div>
                 <div className="max-h-60 overflow-y-auto rounded-lg border border-border bg-card">
-                  {studentsQuery.isPending ? (
+                  {graduateRosterQuery.isPending || lawRosterQuery.isPending ? (
                     <p className="p-3 text-sm text-muted-foreground">Loading students...</p>
                   ) : filteredStudentCandidates.length === 0 ? (
                     <p className="p-3 text-sm text-muted-foreground">No matching students found.</p>
@@ -778,8 +818,12 @@ export function AssessmentEdit() {
                         type="button"
                         className={`block w-full px-3 py-2 text-left text-sm hover:bg-muted ${student.key === ledgerStudentKey ? "bg-primary/10 font-medium text-primary" : ""}`}
                         onClick={() => {
+                          const [ledgerPart, idPart] = student.key.split(":");
+                          const parsedLedger = (ledgerPart === "law" ? "law" : "graduate") as Ledger;
+                          const parsedId = Number(idPart);
+                          setActiveLedger(parsedLedger);
                           setSelectedLedgerStudentKey(student.key);
-                          setSelectedLedgerStudentId(null);
+                          setSelectedLedgerStudentId(Number.isInteger(parsedId) && parsedId > 0 ? parsedId : null);
                           setStudentSearch("");
                           setIsChangingStudent(false);
                         }}
@@ -793,12 +837,7 @@ export function AssessmentEdit() {
             </div>
           )}
           <CardContent className="space-y-6 p-4 sm:p-6">
-            {!ledger ? (
-              <p className="rounded-xl border border-border bg-muted/30 p-4 text-sm text-muted-foreground">
-                Ledger statements are unavailable for this enrollment type.
-              </p>
-            ) : (
-              <>
+            <>
                 {selectedLedgerStudentId && balanceQuery.isPending ? (
                   <p className="text-sm text-muted-foreground">Loading ledger statement...</p>
                 ) : selectedLedgerStudentId && balanceQuery.data ? (
@@ -806,9 +845,14 @@ export function AssessmentEdit() {
                     <div className="rounded-xl border border-blue-200 bg-blue-50 p-4 text-blue-900 dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-100">
                       <p className="font-semibold text-blue-700 dark:text-blue-200">{selectedStudentName}</p>
                       <p className="text-sm text-blue-700 dark:text-blue-100">
-                        {records.length} transaction{records.length === 1 ? "" : "s"} found for the requested term.
+                        {records.length} transaction{records.length === 1 ? "" : "s"} found.
                       </p>
                     </div>
+                    {isFallbackRecords && (
+                      <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200 text-xs">
+                        Showing all student transactions as requested term ({assessment.semester} {assessment.sy_last_attended}) did not match exact term labels.
+                      </div>
+                    )}
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                       <SummaryCard label="Total Billed Charges (AR)" value={summary.total_charges} />
                       <SummaryCard
@@ -865,8 +909,7 @@ export function AssessmentEdit() {
                 ) : (
                   <p className="text-sm text-muted-foreground">Select a student to preview ledger records.</p>
                 )}
-              </>
-            )}
+            </>
           </CardContent>
         </Card>
       </div>
