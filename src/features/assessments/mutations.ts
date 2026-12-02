@@ -23,6 +23,7 @@ export function useUpdateAssessment() {
     onSuccess: (_, variables) => {
       queryClient.invalidateQueries({ queryKey: ["assessments"] });
       queryClient.invalidateQueries({ queryKey: ["assessment", variables.id] });
+      queryClient.invalidateQueries({ queryKey: ["ledger"] });
     },
   });
 }

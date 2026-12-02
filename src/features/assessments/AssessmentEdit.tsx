@@ -567,11 +567,12 @@ export function AssessmentEdit() {
                     </div>
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-muted-foreground">Student ID (Digits Only)</label>
+                    <label className="text-xs font-semibold text-muted-foreground">Student ID (9 Digits)</label>
                     <Input
                       value={studentId}
-                      onChange={(e) => setStudentId(e.target.value.replace(/\D/g, ""))}
-                      placeholder="Student ID"
+                      onChange={(e) => setStudentId(e.target.value.replace(/\D/g, "").slice(0, 9))}
+                      placeholder="9 digits"
+                      maxLength={9}
                     />
                   </div>
                   <div>
