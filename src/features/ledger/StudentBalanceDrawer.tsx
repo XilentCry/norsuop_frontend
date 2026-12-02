@@ -430,55 +430,59 @@ export function StudentBalanceDrawer({
         </div>
 
         {data && (
-          <SheetFooter className="flex-row flex-wrap items-center gap-2 border-t border-border bg-card px-6 py-4 sm:flex-row sm:justify-start">
-            <Button
-              variant="outline"
-              onClick={handleDownloadPdf}
-              disabled={pdfMutation.isPending}
-              className="gap-2 border-input text-foreground hover:bg-muted"
-            >
-              {pdfMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <FileDown className="h-4 w-4" />
-              )}
-              PDF
-            </Button>
-            <Button
-              variant="outline"
-              onClick={handleSendEmail}
-              disabled={emailMutation.isPending}
-              className="gap-2 border-input text-foreground hover:bg-muted"
-            >
-              {emailMutation.isPending ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Mail className="h-4 w-4" />
-              )}
-              Email
-            </Button>
-
-            {onEditTransaction && (
+          <SheetFooter className="flex-col gap-3 border-t border-border bg-card px-6 py-4">
+            <div className="flex flex-wrap items-center justify-start gap-2">
               <Button
                 variant="outline"
-                size="icon"
-                onClick={() => selectedTransaction && handleEditTransaction(selectedTransaction)}
-                disabled={!selectedTransaction}
-                className="border-input text-foreground hover:bg-muted"
-                title={selectedTransaction ? "Edit selected transaction" : "Select a transaction to edit"}
+                onClick={handleDownloadPdf}
+                disabled={pdfMutation.isPending}
+                className="gap-2 border-input text-foreground hover:bg-muted"
               >
-                <Pencil className="h-4 w-4" />
+                {pdfMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <FileDown className="h-4 w-4" />
+                )}
+                PDF
               </Button>
-            )}
+              <Button
+                variant="outline"
+                onClick={handleSendEmail}
+                disabled={emailMutation.isPending}
+                className="gap-2 border-input text-foreground hover:bg-muted"
+              >
+                {emailMutation.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Mail className="h-4 w-4" />
+                )}
+                Email
+              </Button>
+
+              {onEditTransaction && (
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() => selectedTransaction && handleEditTransaction(selectedTransaction)}
+                  disabled={!selectedTransaction}
+                  className="border-input text-foreground hover:bg-muted"
+                  title={selectedTransaction ? "Edit selected transaction" : "Select a transaction to edit"}
+                >
+                  <Pencil className="h-4 w-4" />
+                </Button>
+              )}
+            </div>
 
             {onAddTransaction && studentId && (
-              <Button
-                onClick={() => onAddTransaction(studentId, studentName)}
-                className="ml-auto flex-1 gap-2 bg-[#0062cc] text-white hover:bg-[#0055b3] dark:bg-[#0062cc] dark:text-white dark:hover:bg-[#0055b3] sm:flex-none"
-              >
-                <PlusCircle className="h-4 w-4" />
-                Add payment
-              </Button>
+              <div className="flex w-full justify-center">
+                <Button
+                  onClick={() => onAddTransaction(studentId, studentName)}
+                  className="gap-2 bg-[#0062cc] text-white hover:bg-[#0055b3] dark:bg-[#0062cc] dark:text-white dark:hover:bg-[#0055b3]"
+                >
+                  <PlusCircle className="h-4 w-4" />
+                  Add payment
+                </Button>
+              </div>
             )}
           </SheetFooter>
         )}
