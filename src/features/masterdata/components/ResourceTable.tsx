@@ -127,6 +127,10 @@ export function ResourceTable<T extends { id: number }>({
   const currentUserQuery = useCurrentUser();
   const isAdmin = currentUserQuery.data?.data.role === "admin";
 
+  // Page jump state
+  const [pageJumpOpen, setPageJumpOpen] = useState(false);
+  const [pageJumpInput, setPageJumpInput] = useState("");
+
   // Reload cooldown
   const [cooldown, setCooldown] = useState(0);
 
@@ -518,9 +522,58 @@ export function ResourceTable<T extends { id: number }>({
                 <ChevronLeft className="h-4 w-4" />
               </button>
 
-              <span className="inline-flex h-8 items-center justify-center px-3 text-xs font-medium text-muted-foreground sm:text-sm">
-                Page {currentPage} of {lastPage}
-              </span>
+              <Popover open={pageJumpOpen} onOpenChange={(open) => { setPageJumpOpen(open); if (open) setPageJumpInput(String(currentPage)); }}>
+                <PopoverTrigger>
+                  <span
+                    role="button"
+                    tabIndex={0}
+                    className="inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded-md border border-border bg-background px-3 text-xs font-medium text-foreground transition-colors hover:bg-muted sm:text-sm"
+                  >
+                    Page {currentPage} of {lastPage}
+                  </span>
+                </PopoverTrigger>
+                <PopoverContent align="center" className="w-48 space-y-2 border-border bg-popover p-2">
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      const parsed = Number(pageJumpInput);
+                      if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= lastPage) {
+                        onPageChange(parsed);
+                        setPageJumpOpen(false);
+                      }
+                    }}
+                    className="flex items-center gap-1.5"
+                  >
+                    <input
+                      type="number"
+                      min={1}
+                      max={lastPage}
+                      value={pageJumpInput}
+                      onChange={(e) => setPageJumpInput(e.target.value)}
+                      placeholder={`1–${lastPage}`}
+                      className="h-8 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring/20"
+                      autoFocus
+                    />
+                    <button type="submit" className="h-8 shrink-0 rounded-md bg-primary px-2.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90">Go</button>
+                  </form>
+                  <div className="max-h-56 space-y-0.5 overflow-y-auto border-t border-border pt-1.5">
+                    {Array.from({ length: lastPage }, (_, i) => i + 1).map((pageNum) => (
+                      <button
+                        key={pageNum}
+                        type="button"
+                        onClick={() => { onPageChange(pageNum); setPageJumpOpen(false); }}
+                        className={`flex w-full items-center rounded-md px-2 py-1.5 text-left text-sm transition-colors ${
+                          pageNum === currentPage
+                            ? "bg-primary/15 font-medium text-primary"
+                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                        }`}
+                      >
+                        Page {pageNum}
+                      </button>
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
 
               <button
                 type="button"

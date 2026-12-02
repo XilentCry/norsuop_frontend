@@ -721,132 +721,48 @@ export function DataTable<T extends { id: number | string }>({
           </Table>
         </CardContent>
 
-        {showPagination && lastPage > 1 && (
+        {showPagination && (
           <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 sm:px-5">
             <p className="shrink-0 text-xs text-muted-foreground sm:text-sm">
               Showing {((page - 1) * perPage) + 1}-{Math.min(page * perPage, total)} of {total} results
             </p>
 
-            {lastPage > 5 ? (
-              <>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="outline"
-                  disabled={page <= 1}
-                  onClick={() => navigateToPage(page - 1)}
-                  aria-label="Previous page"
-                  className="h-8 w-8 shrink-0 rounded-md text-sm"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                disabled={page <= 1}
+                onClick={() => navigateToPage(page - 1)}
+                aria-label="Previous page"
+                className="h-8 w-8 shrink-0 rounded-md text-sm"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
 
-                <Popover open={pageJumpOpen} onOpenChange={setPageJumpOpen}>
-                  <PopoverTrigger>
-                    <span
-                      role="button"
-                      tabIndex={0}
-                      className="inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded-md border border-input bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted"
-                    >
-                      Page {page} of {lastPage}
-                    </span>
-                  </PopoverTrigger>
-                  <PopoverContent align="center" className="w-48 space-y-2 border-border bg-popover p-2">
-                    <form
-                      onSubmit={(e) => {
-                        e.preventDefault();
-                        const parsed = Number(pageJumpInput);
-                        if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= lastPage) {
-                          navigateToPage(parsed);
-                        }
-                      }}
-                      className="flex items-center gap-1.5"
-                    >
-                      <input
-                        type="number"
-                        min={1}
-                        max={lastPage}
-                        value={pageJumpInput}
-                        onChange={(e) => setPageJumpInput(e.target.value)}
-                        placeholder={`1–${lastPage}`}
-                        className="h-8 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring/20"
-                        autoFocus
-                      />
-                      <button type="submit" className="h-8 shrink-0 rounded-md bg-primary px-2.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90">
-                        Go
-                      </button>
-                    </form>
+              <Popover open={pageJumpOpen} onOpenChange={(open) => { setPageJumpOpen(open); if (open) setPageJumpInput(String(page)); }}>
+                <PopoverTrigger>
+                  <span role="button" tabIndex={0} className="inline-flex h-8 cursor-pointer items-center justify-center gap-1 rounded-md border border-input bg-background px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted">
+                    Page {page} of {lastPage}
+                  </span>
+                </PopoverTrigger>
+                <PopoverContent align="center" className="w-48 space-y-2 border-border bg-popover p-2">
+                  <form onSubmit={(e) => { e.preventDefault(); const parsed = Number(pageJumpInput); if (!Number.isNaN(parsed) && parsed >= 1 && parsed <= lastPage) { navigateToPage(parsed); setPageJumpOpen(false); } }} className="flex items-center gap-1.5">
+                    <input type="number" min={1} max={lastPage} value={pageJumpInput} onChange={(e) => setPageJumpInput(e.target.value)} placeholder={`1–${lastPage}`} className="h-8 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring/20" autoFocus />
+                    <button type="submit" className="h-8 shrink-0 rounded-md bg-primary px-2.5 text-xs font-semibold text-primary-foreground transition-colors hover:bg-primary/90">Go</button>
+                  </form>
+                  <div className="max-h-56 space-y-0.5 overflow-y-auto border-t border-border pt-1.5">
+                    {Array.from({ length: lastPage }, (_, i) => i + 1).map((pageNum) => (
+                      <button key={pageNum} type="button" onClick={() => { navigateToPage(pageNum); setPageJumpOpen(false); }} className={`flex w-full items-center rounded-md px-2 py-1.5 text-left text-sm transition-colors ${pageNum === page ? "bg-primary/15 font-medium text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>Page {pageNum}</button>
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
 
-                    <div className="max-h-56 space-y-0.5 overflow-y-auto border-t border-border pt-1.5">
-                      {Array.from({ length: lastPage }, (_, i) => i + 1).map((pageNum) => (
-                        <button
-                          key={pageNum}
-                          type="button"
-                          onClick={() => navigateToPage(pageNum)}
-                          className={`flex w-full items-center rounded-md px-2 py-1.5 text-left text-sm transition-colors ${
-                            pageNum === page
-                              ? "bg-primary/15 font-medium text-primary"
-                              : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                          }`}
-                        >
-                          Page {pageNum}
-                        </button>
-                      ))}
-                    </div>
-                  </PopoverContent>
-                </Popover>
-
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="outline"
-                  disabled={page >= lastPage}
-                  onClick={() => navigateToPage(page + 1)}
-                  aria-label="Next page"
-                  className="h-8 w-8 shrink-0 rounded-md text-sm"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </>
-            ) : (
-              <div className="flex flex-nowrap items-center gap-1">
-                <Button
-                  type="button"
-                  size="icon"
-                  variant={page <= 1 ? "outline" : "default"}
-                  disabled={page <= 1}
-                  onClick={() => navigateToPage(page - 1)}
-                  aria-label="Previous page"
-                  className="h-8 w-8 shrink-0 rounded-md text-sm"
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                {Array.from({ length: lastPage }, (_, i) => i + 1).map((pageNum) => (
-                  <Button
-                    key={pageNum}
-                    type="button"
-                    size="icon"
-                    variant={pageNum === page ? "default" : "outline"}
-                    onClick={() => navigateToPage(pageNum)}
-                    aria-label={pageNum === page ? `Page ${pageNum} (current)` : `Page ${pageNum}`}
-                    className="h-8 w-8 shrink-0 rounded-md text-sm"
-                  >
-                    {pageNum}
-                  </Button>
-                ))}
-                <Button
-                  type="button"
-                  size="icon"
-                  variant={page >= lastPage ? "outline" : "default"}
-                  disabled={page >= lastPage}
-                  onClick={() => navigateToPage(page + 1)}
-                  aria-label="Next page"
-                  className="h-8 w-8 shrink-0 rounded-md text-sm"
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
-            )}
+              <Button type="button" size="icon" variant="outline" disabled={page >= lastPage} onClick={() => navigateToPage(page + 1)} aria-label="Next page" className="h-8 w-8 shrink-0 rounded-md text-sm">
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
           </div>
         )}
       </Card>

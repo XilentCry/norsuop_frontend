@@ -140,7 +140,7 @@ export function StaffRequestsPage() {
         page: 1,
         search: searchInput.trim(),
         status: statusInput,
-        student_filter: studentFilterInput,
+        student_filter: studentFilterInput as "student" | "non-student" | "",
         date_from: dateFromInput,
         date_to: dateToInput,
       }));
