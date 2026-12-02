@@ -229,6 +229,7 @@ export function PrintSelectPage({ ledger }: PrintSelectPageProps) {
     if (schoolYearFilter !== "all") params.set("school_year", schoolYearFilter);
     if (semesterFilter !== "all") params.set("semester", semesterFilter);
     if (typeFilter !== "all") params.set("type", typeFilter);
+    if (sortOrder !== "latest") params.set("order", sortOrder);
 
     window.open(
       `${baseUrl}/api/v1/${ledger}-ledger/pdf?${params.toString()}`,
