@@ -1796,8 +1796,9 @@ export function StaffRequestDetailPage() {
                       <label className="text-sm font-medium text-foreground">Student Number *</label>
                       <Input
                         value={createStudentForm.student_number}
-                        onChange={(e) => updateCreateStudentField("student_number", e.target.value)}
-                        placeholder="e.g. 2024-12345"
+                        onChange={(e) => updateCreateStudentField("student_number", e.target.value.replace(/\D/g, "").slice(0, 9))}
+                        placeholder="9 digits"
+                        maxLength={9}
                       />
                       {createStudentErrors.student_number && (
                         <p className="text-xs text-destructive">{createStudentErrors.student_number[0]}</p>

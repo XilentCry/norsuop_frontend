@@ -484,7 +484,7 @@ function SingleFormFields({
           <div className="grid gap-3 rounded-xl border bg-muted/20 p-3 sm:grid-cols-2">
             <div className="space-y-1">
               <Label htmlFor="new-student-number" className="text-[11px]">Student ID</Label>
-              <Input id="new-student-number" value={newStudent.student_number} onChange={(e) => setNewStudent((v) => ({ ...v, student_number: e.target.value }))} placeholder="Optional" />
+              <Input id="new-student-number" value={newStudent.student_number} onChange={(e) => setNewStudent((v) => ({ ...v, student_number: e.target.value.replace(/\D/g, "").slice(0, 9) }))} placeholder="9 digits (optional)" maxLength={9} />
             </div>
             <div className="space-y-1">
               <Label htmlFor="new-student-email" className="text-[11px]">Email</Label>

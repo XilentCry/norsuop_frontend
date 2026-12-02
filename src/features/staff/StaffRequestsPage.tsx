@@ -7,6 +7,7 @@ import { useDeleteStaffRequest } from "./mutations";
 import { useCurrentUser } from "../auth/queries";
 import type { StaffFilters, StaffRequest } from "./api";
 import { createOrderOfPaymentImport, downloadStaffRequestExport, exportStaffRequests, getOrderOfPaymentImport, getStaffRequestExport, type OrderOfPaymentImportBatch, type OrderOfPaymentImportResult } from "./api";
+import { formatEmail } from "../assessments/api";
 import { ImportPreviewDialog } from "./ImportPreviewDialog";
 import { StatusBadge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -335,7 +336,7 @@ export function StaffRequestsPage() {
       header: "Email",
       sortable: "email",
       width: "220px",
-      render: (req: any) => <span className="text-xs text-muted-foreground truncate">{req.email}</span>,
+      render: (req: StaffRequest) => <span className="text-xs text-muted-foreground truncate">{formatEmail(req.email)}</span>,
     },
     {
       header: "Amount",
@@ -352,7 +353,7 @@ export function StaffRequestsPage() {
     {
       header: "Membership",
       width: "130px",
-      render: (req: any) => <span className="text-xs text-muted-foreground">{req.membership?.member_code ?? 'N/A'}</span>,
+      render: (req: StaffRequest) => <span className="text-xs text-muted-foreground">{req.membership?.member_code ?? 'N/A'}</span>,
     },
     {
       header: "Status",
