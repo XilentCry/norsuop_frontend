@@ -87,10 +87,20 @@ export type AssessmentExportBatch = {
 
 export type AssessmentImportBatch = {
   id: string;
-  status: "queued" | "processing" | "completed" | "failed";
+  status: "queued" | "processing" | "completed" | "failed" | "cancelled";
+  operation?: "preview" | "commit";
+  total?: number;
+  processed?: number;
   imported?: number;
+  updated?: number;
   skipped?: number;
+  duplicates?: number;
+  unmatched?: number;
+  progress?: { total: number; processed: number };
+  result?: unknown;
   error?: string | null;
+  started_at?: string | null;
+  completed_at?: string | null;
 };
 
 export function getAssessments(
@@ -161,7 +171,6 @@ export function downloadAssessmentExport(id: string) {
 export function importAssessments(file: File) {
   const form = new FormData();
   form.append("clean_data_file", file);
-  form.append("file", file);
   return api<{ data: AssessmentImportBatch }>("/api/v1/assessments/import", {
     method: "POST",
     body: form,
@@ -172,6 +181,13 @@ export function getAssessmentImport(id: string, signal?: AbortSignal) {
   return api<{ data: AssessmentImportBatch }>(
     `/api/v1/assessments/imports/${encodeURIComponent(id)}`,
     { signal },
+  );
+}
+
+export function cancelAssessmentImport(id: string) {
+  return api<{ data: AssessmentImportBatch }>(
+    `/api/v1/assessments/imports/${encodeURIComponent(id)}/cancel`,
+    { method: "POST" },
   );
 }
 
