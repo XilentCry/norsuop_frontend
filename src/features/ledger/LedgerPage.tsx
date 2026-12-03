@@ -1703,7 +1703,7 @@ export function LedgerPage({ ledger }: { ledger: Ledger }) {
           handleOpenCreateTransaction(stdId, stdName, "payment");
         }}
         onEditTransaction={(tx) => {
-          setIsDrawerOpen(false);
+          if (ledger !== "law") setIsDrawerOpen(false);
           handleOpenEditTransaction(tx);
         }}
       />
