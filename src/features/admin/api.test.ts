@@ -92,6 +92,7 @@ describe("admin API", () => {
 
     await createAdminUser({
       name: "Admin",
+      code_name: "ADM",
       email: "admin@example.com",
       password: TEST_PASSWORD,
       role: "admin",
@@ -103,6 +104,7 @@ describe("admin API", () => {
         method: "POST",
         body: JSON.stringify({
           name: "Admin",
+          code_name: "ADM",
           email: "admin@example.com",
           password: TEST_PASSWORD,
           role: "admin",
@@ -128,6 +130,7 @@ describe("admin API", () => {
 
     await updateAdminUser(4, {
       name: "Jane Updated",
+      code_name: "JUP",
       email: "jane.updated@example.com",
       role: "staff",
       password: TEST_NEW_PASSWORD,
@@ -139,6 +142,7 @@ describe("admin API", () => {
         method: "PUT",
         body: JSON.stringify({
           name: "Jane Updated",
+          code_name: "JUP",
           email: "jane.updated@example.com",
           role: "staff",
           password: TEST_NEW_PASSWORD,

@@ -5,6 +5,7 @@ export type AdminUserRole = "admin" | "staff" | "cashier";
 export type AdminUser = {
   id: number;
   name: string;
+  code_name: string | null;
   email: string;
   role: AdminUserRole;
   email_verified_at: string | null;
@@ -82,6 +83,7 @@ export type AdminActivityLogsResponse = {
 
 export type CreateAdminUserPayload = {
   name: string;
+  code_name: string;
   email: string;
   password: string;
   role: AdminUserRole;
@@ -89,6 +91,7 @@ export type CreateAdminUserPayload = {
 
 export type UpdateAdminUserPayload = {
   name: string;
+  code_name: string;
   email: string;
   password?: string;
   role: AdminUserRole;

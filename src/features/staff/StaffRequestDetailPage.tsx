@@ -467,7 +467,7 @@ export function StaffRequestDetailPage() {
         new_payment_option: "",
       });
     }
-  }, [formInput]);
+  }, [formInput, selectedPaymentOptionId]);
 
   // Sync payment info form state when formInput loads
   useEffect(() => {
@@ -478,7 +478,7 @@ export function StaffRequestDetailPage() {
         submission_date: formInput.created_at ? formInput.created_at.split("T")[0] : "",
       });
     }
-  }, [formInput]);
+  }, [formInput, selectedPaymentOptionId]);
 
   const [staffInputData, setStaffInputData] = useState<{
     fundcluster_id: string;
@@ -563,13 +563,13 @@ export function StaffRequestDetailPage() {
     onSuccess: () => {
       refetch();
       setIsEditingStaffInput(false);
-      toast.success('Processing record updated successfully.');
+      success('Processing record updated successfully.');
     },
   });
 
   const updateNoteMutation = useMutation({
     mutationFn: ({ id, note }: { id: number; note: string }) => updateStaffRequestNote(id, note),
-    onSuccess: () => { refetch(); setIsEditingNote(false); toast.success("Request note saved successfully."); },
+    onSuccess: () => { refetch(); setIsEditingNote(false); success("Request note saved successfully."); },
     onError: (err) => toastError("Failed to save note: " + (err as Error).message),
   });
 
@@ -580,7 +580,7 @@ export function StaffRequestDetailPage() {
       refetch();
       setIsEditingDetails(false);
       setIsEditingPaymentInfo(false);
-      toast.success('Request details saved successfully.');
+      success('Request details saved successfully.');
     },
     onError: (err) => {
       console.error('Update details failed:', err);
@@ -597,7 +597,7 @@ export function StaffRequestDetailPage() {
     onSuccess: () => {
       refetch();
       setIsEditingOr(false);
-      toast.success('OR number updated successfully.');
+      success('OR number updated successfully.');
     },
   });
 
@@ -612,7 +612,7 @@ export function StaffRequestDetailPage() {
     onSuccess: () => {
       refetch();
       setIsStudentMatchOpen(false);
-      toast.success('Student linked successfully.');
+      success('Student linked successfully.');
     },
   });
 
@@ -624,7 +624,7 @@ export function StaffRequestDetailPage() {
     onSuccess: () => {
       refetch();
       setIsStudentMatchOpen(false);
-      toast.success("Student created and linked successfully.");
+      success("Student created and linked successfully.");
     },
     onError: (err) => {
       if (err instanceof ApiError && err.errors) {
@@ -642,7 +642,7 @@ export function StaffRequestDetailPage() {
     onSuccess: () => {
       refetch();
       setIsUnlinkConfirmOpen(false);
-      toast.success('Student unlinked successfully.');
+      success('Student unlinked successfully.');
     },
     onError: (err) => {
       console.error('Unlink student failed:', err);
@@ -670,7 +670,7 @@ export function StaffRequestDetailPage() {
     onSuccess: () => {
       refetch();
       setDeleteTargetId(null);
-      toast.success('Document deleted successfully.');
+      success('Document deleted successfully.');
     },
   });
 
@@ -732,7 +732,7 @@ export function StaffRequestDetailPage() {
       { id: formInput.id, payload: { subject: emailSubject, recipient_name: emailRecipientName, note: emailNote } },
       {
         onSuccess: () => {
-          toast.success("Order of Payment emailed successfully.");
+          success("Order of Payment emailed successfully.");
           setIsEmailPreviewOpen(false);
         },
         onError: (err) => toastError("Failed to send email: " + (err as Error).message),

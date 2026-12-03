@@ -261,14 +261,12 @@ export default function RequestTable<T extends { id: number | string }>({
   onStudentFilterChange,
 }: RequestTableProps<T>) {
   const [isNavigating, setIsNavigating] = React.useState(false);
-  const [isReloading, setIsReloading] = React.useState(false);
   const [reloadCountdown, setReloadCountdown] = React.useState(0);
   const reloadCooldownRef = React.useRef(false);
 
   const handleReload = () => {
     if (reloadCooldownRef.current || !onReload) return;
     reloadCooldownRef.current = true;
-    setIsReloading(true);
     let remaining = Math.ceil(reloadCooldown / 1000);
     setReloadCountdown(remaining);
     const countdownInterval = setInterval(() => {
@@ -276,15 +274,12 @@ export default function RequestTable<T extends { id: number | string }>({
       if (remaining <= 0) {
         clearInterval(countdownInterval);
         setReloadCountdown(0);
+        reloadCooldownRef.current = false;
       } else {
         setReloadCountdown(remaining);
       }
     }, 1000);
     onReload();
-    setTimeout(() => {
-      reloadCooldownRef.current = false;
-      setIsReloading(false);
-    }, reloadCooldown);
   };
 
   const prevSignatures = React.useRef<Map<string | number, string> | null>(null);
@@ -420,7 +415,7 @@ export default function RequestTable<T extends { id: number | string }>({
                 <label className="text-xs font-medium text-muted-foreground">Sender Type</label>
                 <Select
                   value={studentFilter}
-                  onValueChange={onStudentFilterChange}
+                  onValueChange={(value) => onStudentFilterChange?.(value ?? "")}
                 >
                   <SelectTrigger className="h-10! w-full rounded-lg border-input bg-background shadow-sm transition-colors hover:bg-muted focus:ring-2 focus:ring-ring/20">
                     <SelectValue placeholder="All" />
@@ -481,18 +476,13 @@ export default function RequestTable<T extends { id: number | string }>({
                       variant="outline"
                       className="h-10 min-w-0 w-full rounded-lg px-3 sm:px-3"
                       onClick={handleReload}
-                      disabled={isReloading || reloadCountdown > 0}
-                      title={reloadCountdown > 0 ? `Reload available in ${reloadCountdown}s` : "Reload table data (5s cooldown)"}
+                      disabled={reloadCountdown > 0}
+                      title={reloadCountdown > 0 ? `Wait ${reloadCountdown}s to reload` : "Reload table data"}
                     >
-                      {isReloading ? (
-                        <>
-                          <RefreshCw className="h-4 w-4 shrink-0 animate-spin" />
-                          <span>Reloading...</span>
-                        </>
-                      ) : reloadCountdown > 0 ? (
+                      {reloadCountdown > 0 ? (
                         <>
                           <RefreshCw className="h-4 w-4 shrink-0" />
-                          <span>{reloadCountdown}</span>
+                          <span>Reload ({reloadCountdown}s)</span>
                         </>
                       ) : (
                         <>
@@ -516,7 +506,7 @@ export default function RequestTable<T extends { id: number | string }>({
       {/* ---- Table ---- */}
       <Card className="min-w-0 gap-0 overflow-hidden border-border p-0 py-0 shadow-sm">
         <div className="relative h-0.5 w-full overflow-hidden bg-transparent">
-          {isNavigating && <div className="absolute inset-0 animate-[table-loading-bar_1s_ease-in-out_infinite] bg-primary" />}
+          {(isNavigating || reloadCountdown > 0) && <div className="absolute inset-0 animate-[table-loading-bar_1s_ease-in-out_infinite] bg-primary" />}
         </div>
         <style>{`
           @keyframes table-loading-bar {
@@ -525,7 +515,7 @@ export default function RequestTable<T extends { id: number | string }>({
           }
         `}</style>
         <CardContent className="min-w-0 overflow-x-auto p-0">
-          <Table className={`transition-opacity duration-150 ${isNavigating ? "opacity-60" : "opacity-100"} w-full`} style={{ tableLayout: "fixed" }}>
+          <Table className={`transition-opacity duration-150 ${(isNavigating || reloadCountdown > 0) ? "opacity-60" : "opacity-100"} w-full`} style={{ tableLayout: "fixed" }}>
             <TableHeader>
               <TableRow className="border-b border-border hover:bg-transparent">
                 {columns.map((col, i) => {

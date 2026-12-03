@@ -59,7 +59,7 @@ export function LedgerBalancePage({ ledger }: { ledger: Ledger }) {
   const studentName =
     student?.name ||
     [student?.first_name, student?.last_name].filter(Boolean).join(" ") ||
-    `Student #${studentId}`;
+    (studentId ? `Student #${studentId}` : "Unassigned Student");
 
   const outstandingBalance = summary?.outstanding_balance ?? 0;
   const isBalanceSettled = outstandingBalance <= 0;

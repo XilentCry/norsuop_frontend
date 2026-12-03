@@ -111,6 +111,7 @@ export function AdminUsersPage() {
 
   // Form field states
   const [formName, setFormName] = useState("");
+  const [formCodeName, setFormCodeName] = useState("");
   const [formEmail, setFormEmail] = useState("");
   const [formPassword, setFormPassword] = useState("");
   const [formRole, setFormRole] = useState<AdminUserRole>("staff");
@@ -185,6 +186,7 @@ export function AdminUsersPage() {
   const openCreateDialog = () => {
     setEditingUser(null);
     setFormName("");
+    setFormCodeName("");
     setFormEmail("");
     setFormPassword("");
     setFormRole("staff");
@@ -196,6 +198,7 @@ export function AdminUsersPage() {
   const openEditDialog = (user: AdminUser) => {
     setEditingUser(user);
     setFormName(user.name);
+    setFormCodeName(user.code_name ?? "");
     setFormEmail(user.email);
     setFormPassword("");
     setFormRole(user.role);
@@ -214,6 +217,7 @@ export function AdminUsersPage() {
           id: editingUser.id,
           payload: {
             name: formName,
+            code_name: formCodeName.trim().toUpperCase(),
             email: formEmail,
             role: formRole,
             ...(formPassword.trim() ? { password: formPassword } : {}),
@@ -239,6 +243,7 @@ export function AdminUsersPage() {
       createUser.mutate(
         {
           name: formName,
+          code_name: formCodeName.trim().toUpperCase(),
           email: formEmail,
           password: formPassword,
           role: formRole,
@@ -251,6 +256,7 @@ export function AdminUsersPage() {
             });
             setDialogOpen(false);
             setFormName("");
+            setFormCodeName("");
             setFormEmail("");
             setFormPassword("");
           },
@@ -307,6 +313,11 @@ export function AdminUsersPage() {
 
   const COLUMNS = [
     { label: "Name", sortable: "name" },
+    {
+      label: "Code Name",
+      sortable: "code_name",
+      width: "w-[120px]",
+    },
     { label: "Email", sortable: "email" },
     { label: "Role", width: "w-[130px]" },
     { label: "Status", width: "w-[120px]", sortable: "deleted_at" },
@@ -398,7 +409,7 @@ export function AdminUsersPage() {
               <Search className="pointer-events-none absolute top-2.5 left-2.5 h-4 w-4 text-muted-foreground" />
               <Input
                 type="search"
-                placeholder="Search name, email, role..."
+                placeholder="Search name, code, email..."
                 className="h-9 pl-8 text-xs"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
@@ -501,7 +512,7 @@ export function AdminUsersPage() {
                 {query.isPending ? (
                   Array.from({ length: 5 }).map((_, i) => (
                     <TableRow key={i}>
-                      <TableCell colSpan={6} className="py-4">
+                      <TableCell colSpan={7} className="py-4">
                         <Skeleton className="h-6 w-full" />
                       </TableCell>
                     </TableRow>
@@ -509,7 +520,7 @@ export function AdminUsersPage() {
                 ) : users.length === 0 ? (
                   <TableRow>
                     <TableCell
-                      colSpan={6}
+                      colSpan={7}
                       className="py-10 text-center text-sm text-muted-foreground"
                     >
                       No users found.
@@ -523,6 +534,9 @@ export function AdminUsersPage() {
                     >
                       <TableCell className="font-medium text-foreground">
                         {user.name}
+                      </TableCell>
+                      <TableCell className="font-mono text-sm text-muted-foreground">
+                        {user.code_name || "—"}
                       </TableCell>
                       <TableCell className="text-sm text-foreground">
                         {user.email}
@@ -672,6 +686,26 @@ export function AdminUsersPage() {
                 onChange={(e) => setFormName(e.target.value)}
                 required
               />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="admin-user-code-name">Code Name</Label>
+              <Input
+                id="admin-user-code-name"
+                placeholder="e.g., MBC"
+                maxLength={3}
+                pattern="[A-Za-z]{3}"
+                value={formCodeName}
+                onChange={(e) =>
+                  setFormCodeName(
+                    e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 3),
+                  )
+                }
+                required
+              />
+              <p className="text-xs text-muted-foreground">
+                3 letters — shown as Input By in the ledgers.
+              </p>
             </div>
 
             <div className="space-y-2">
