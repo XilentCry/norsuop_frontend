@@ -276,6 +276,7 @@ export function AssessmentIndex() {
   const [refreshCooldown, setRefreshCooldown] = useState(0);
   const [exporting, setExporting] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [importProgress, setImportProgress] = useState<{ processed: number; total: number } | null>(null);
   const exportPollingRef = useRef<number | null>(null);
   const importPollingRef = useRef<number | null>(null);
   const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>(() => {
@@ -341,19 +342,31 @@ export function AssessmentIndex() {
   const handleImport = async (file: File) => {
     if (importing) return;
     setImporting(true);
+    setImportProgress(null);
     try {
       const { data: batch } = await importAssessments(file);
       const poll = async () => {
         try {
           const { data: status } = await getAssessmentImport(batch.id);
+          if (status.total !== undefined && status.processed !== undefined) {
+            setImportProgress({ processed: status.processed, total: status.total });
+          }
           if (status.status === "completed") {
             setImporting(false);
+            setImportProgress(null);
             toast.success(`Import complete${status.imported === undefined ? "" : `: ${status.imported} imported`}.`);
             await queryClient.invalidateQueries({ queryKey: ["assessments"] });
             return;
           }
+          if (status.status === "cancelled") {
+            setImporting(false);
+            setImportProgress(null);
+            toast.info("Assessment import cancelled.");
+            return;
+          }
           if (status.status === "failed") {
             setImporting(false);
+            setImportProgress(null);
             toast.error(status.error ?? "Import failed.");
             return;
           }
@@ -366,6 +379,7 @@ export function AssessmentIndex() {
       importPollingRef.current = window.setTimeout(() => void poll(), 1000);
     } catch (error) {
       setImporting(false);
+      setImportProgress(null);
       toast.error(error instanceof Error ? error.message : "Import failed.");
     }
   };
@@ -590,7 +604,11 @@ export function AssessmentIndex() {
                     <Upload className="size-4" />
                   )}
                   <span className="hidden sm:inline">
-                    {importing ? "Importing..." : "Import CSV"}
+                    {importing
+                      ? importProgress
+                        ? `Importing ${importProgress.processed}/${importProgress.total}`
+                        : "Importing..."
+                      : "Import CSV"}
                   </span>
                   <input
                     type="file"

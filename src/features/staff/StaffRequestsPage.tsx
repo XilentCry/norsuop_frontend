@@ -6,7 +6,7 @@ import { useStaffRequests } from "./queries";
 import { useDeleteStaffRequest } from "./mutations";
 import { useCurrentUser } from "../auth/queries";
 import type { StaffFilters, StaffRequest } from "./api";
-import { createOrderOfPaymentImport, downloadStaffRequestExport, exportStaffRequests, getOrderOfPaymentImport, getStaffRequestExport, type OrderOfPaymentImportBatch, type OrderOfPaymentImportResult } from "./api";
+import { createOrderOfPaymentImport, downloadStaffRequestExport, exportStaffRequests, getStaffRequestExport, type OrderOfPaymentImportResult } from "./api";
 import { formatEmail } from "../assessments/api";
 import { ImportPreviewDialog } from "./ImportPreviewDialog";
 import { StatusBadge } from "@/components/ui/badge";
@@ -105,10 +105,8 @@ export function StaffRequestsPage() {
   const [deleteTarget, setDeleteTarget] = useState<{ id: number; ref: string } | null>(null);
   const [cleanCsv, setCleanCsv] = useState<File | null>(null);
   const [responsesCsv, setResponsesCsv] = useState<File | null>(null);
-  const [importStage, setImportStage] = useState<"idle" | "previewing" | "previewed" | "importing">("idle");
   const [previewResult, setPreviewResult] = useState<OrderOfPaymentImportResult | null>(null);
-  const [importBatch, setImportBatch] = useState<OrderOfPaymentImportBatch | null>(null);
-  const pollingRef = useRef<number | null>(null);
+  const [importProgress, setImportProgress] = useState<"idle" | "previewing" | "previewed" | "importing">("idle");
   const [selectedReferences, setSelectedReferences] = useState<Set<string>>(new Set());
   const [exporting, setExporting] = useState(false);
   const exportPollingRef = useRef<number | null>(null);
@@ -173,62 +171,24 @@ export function StaffRequestsPage() {
   };
 
   const resetImportState = useCallback(() => {
-    if (importBatch && !["completed", "failed", "cancelled"].includes(importBatch.status)) return;
-    if (pollingRef.current) window.clearTimeout(pollingRef.current);
-    pollingRef.current = null;
     setCleanCsv(null);
     setResponsesCsv(null);
     setPreviewResult(null);
     setSelectedReferences(new Set());
-    setImportBatch(null);
-    setImportStage("idle");
-  }, [importBatch]);
-
-  useEffect(() => {
-    if (!importBatch || ["completed", "failed", "cancelled"].includes(importBatch.status)) return;
-    const poll = async () => {
-      try {
-        const response = await getOrderOfPaymentImport(importBatch.id);
-        setImportBatch(response.data);
-        pollingRef.current = window.setTimeout(poll, 2000);
-      } catch (error) {
-        toastError(error instanceof Error ? error.message : "Unable to check import status");
-        pollingRef.current = window.setTimeout(poll, 5000);
-      }
-    };
-    pollingRef.current = window.setTimeout(poll, 1000);
-    return () => { if (pollingRef.current) window.clearTimeout(pollingRef.current); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [importBatch?.id, importBatch?.status, toastError]);
-
-  useEffect(() => {
-    if (!importBatch) return;
-    if (importBatch.status === "completed" && importBatch.result) {
-      if (importBatch.operation === "preview") {
-        setPreviewResult(importBatch.result);
-        setSelectedReferences(new Set(importBatch.result.details.filter((detail) => detail.selectable && detail.reference_number).map((detail) => detail.reference_number!)));
-        setImportStage("previewed");
-      } else {
-        success(`Import complete: ${importBatch.imported ?? 0} imported, ${importBatch.updated ?? 0} updated, ${importBatch.skipped ?? 0} skipped.`);
-        resetImportState();
-        setIsImportDialogOpen(false);
-        void query.refetch();
-      }
-    } else if (importBatch.status === "failed" || importBatch.status === "cancelled") {
-      toastError(importBatch.error ?? importBatch.error_message ?? `Import ${importBatch.status}`);
-      setImportStage(importBatch.operation === "preview" ? "idle" : "previewed");
-    }
-  }, [importBatch, success, toastError, resetImportState, query]);
+    setImportProgress("idle");
+  }, []);
 
   const handlePreview = async () => {
     if (!cleanCsv) return;
-    setImportStage("previewing");
+    setImportProgress("previewing");
     try {
       const result = await createOrderOfPaymentImport(cleanCsv, responsesCsv ?? undefined, "preview");
-      setImportBatch(result.data);
+      setPreviewResult(result.data);
+      setSelectedReferences(new Set(result.data.details.filter((detail) => detail.selectable && detail.reference_number).map((detail) => detail.reference_number!)));
+      setImportProgress("previewed");
     } catch (error) {
       toastError(error instanceof Error ? error.message : "Preview failed");
-      setImportStage("idle");
+      setImportProgress("idle");
     }
   };
 
@@ -278,13 +238,16 @@ export function StaffRequestsPage() {
 
   const handleImport = async () => {
     if (!cleanCsv || !previewResult || selectedReferences.size === 0) return;
-    setImportStage("importing");
+    setImportProgress("importing");
     try {
       const result = await createOrderOfPaymentImport(cleanCsv, responsesCsv ?? undefined, "commit", [...selectedReferences]);
-      setImportBatch(result.data);
+      success(`Import complete: ${result.data.imported} imported, ${result.data.updated} updated, ${result.data.skipped} skipped.`);
+      resetImportState();
+      setIsImportDialogOpen(false);
+      void query.refetch();
     } catch (error) {
       toastError(error instanceof Error ? error.message : "Import failed");
-      setImportStage("previewed");
+      setImportProgress("previewed");
     }
   };
 
@@ -547,22 +510,19 @@ export function StaffRequestsPage() {
               open={isImportDialogOpen}
               onOpenChange={(open) => {
                 setIsImportDialogOpen(open);
-                // Keep an active batch observable after the dialog is closed.
-                if (!open && (!importBatch || ["completed", "failed", "cancelled"].includes(importBatch.status))) {
-                  resetImportState();
-                }
+                if (!open) resetImportState();
               }}
-              stage={importStage}
+              stage={importProgress}
               cleanCsv={cleanCsv}
               responsesCsv={responsesCsv}
               previewResult={previewResult}
               selectedCount={selectedReferences.size}
-              progress={importBatch && importStage !== "previewed" ? { status: importStage, processed: importBatch.processed, total: importBatch.total, error: importBatch.error ?? importBatch.error_message } : null}
-              onCleanFileChange={(file) => { setCleanCsv(file); setPreviewResult(null); setImportStage("idle"); }}
-              onResponsesFileChange={(file) => { setResponsesCsv(file); setPreviewResult(null); setImportStage("idle"); }}
+              progress={null}
+              onCleanFileChange={(file) => { setCleanCsv(file); setPreviewResult(null); setImportProgress("idle"); }}
+              onResponsesFileChange={(file) => { setResponsesCsv(file); setPreviewResult(null); setImportProgress("idle"); }}
               onPreview={() => void handlePreview()}
               onConfirm={() => void handleImport()}
-              onBack={() => setImportStage("idle")}
+              onBack={() => setImportProgress("idle")}
 
 
             />
