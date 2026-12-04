@@ -116,8 +116,6 @@ export interface RequestTableProps<T extends { id: number | string }> {
   onReload?: () => void;
   reloadCooldown?: number;
   filterActions?: React.ReactNode;
-  studentFilter?: string;
-  onStudentFilterChange?: (value: string) => void;
 }
 
 export const STATUS_COLORS = {
@@ -257,8 +255,6 @@ export default function RequestTable<T extends { id: number | string }>({
   onReload,
   reloadCooldown = 5000,
   filterActions,
-  studentFilter = "",
-  onStudentFilterChange,
 }: RequestTableProps<T>) {
   const [isNavigating, setIsNavigating] = React.useState(false);
   const [isReloading, setIsReloading] = React.useState(false);
@@ -416,22 +412,6 @@ export default function RequestTable<T extends { id: number | string }>({
                 </div>
               </div>
 
-              <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-2">
-                <label className="text-xs font-medium text-muted-foreground">Sender Type</label>
-                <Select
-                  value={studentFilter}
-                  onValueChange={(value) => onStudentFilterChange?.(value ?? "")}
-                >
-                  <SelectTrigger className="h-10! w-full rounded-lg border-input bg-background shadow-sm transition-colors hover:bg-muted focus:ring-2 focus:ring-ring/20">
-                    <SelectValue placeholder="All" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">All</SelectItem>
-                    <SelectItem value="student">Students</SelectItem>
-                    <SelectItem value="non-student">Others</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
 
               <div className="flex min-w-0 flex-col gap-1.5 lg:col-span-2">
                 <label className="text-xs font-medium text-muted-foreground">Status</label>
@@ -443,7 +423,7 @@ export default function RequestTable<T extends { id: number | string }>({
                 />
               </div>
 
-              <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-2">
+              <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-3">
                 <label className="text-xs font-medium text-muted-foreground">Date Range</label>
                 <div className="flex h-10 min-w-0 items-center overflow-hidden rounded-lg border border-input bg-transparent focus-within:ring-2 focus-within:ring-ring/50">
                   <input

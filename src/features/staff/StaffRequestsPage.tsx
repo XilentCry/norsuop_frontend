@@ -77,7 +77,6 @@ export function StaffRequestsPage() {
   // Filters state
   const [searchInput, setSearchInput] = useState("");
   const [statusInput, setStatusInput] = useState("");
-  const [studentFilterInput, setStudentFilterInput] = useState("");
   const [dateFromInput, setDateFromInput] = useState("");
   const [dateToInput, setDateToInput] = useState("");
 
@@ -85,9 +84,9 @@ export function StaffRequestsPage() {
     page: 1,
     per_page: 10,
     search: "",
-    status: "",
-    student_filter: "",
-    date_from: "",
+     status: "",
+     date_from: "",
+
     date_to: "",
     sort: "created_at",
     direction: "desc",
@@ -138,9 +137,9 @@ export function StaffRequestsPage() {
         ...prev,
         page: 1,
         search: searchInput.trim(),
-        status: statusInput,
-        student_filter: studentFilterInput as "student" | "non-student" | "",
-        date_from: dateFromInput,
+         status: statusInput,
+         date_from: dateFromInput,
+
         date_to: dateToInput,
       }));
     });
@@ -149,7 +148,6 @@ export function StaffRequestsPage() {
   const handleResetFilters = () => {
     setSearchInput("");
     setStatusInput("");
-    setStudentFilterInput("");
     setDateFromInput("");
     setDateToInput("");
     startTransition(() => {
@@ -338,7 +336,7 @@ export function StaffRequestsPage() {
     },
   ], []);
 
-  const isFiltered = !!searchInput || !!statusInput || !!studentFilterInput || !!dateFromInput || !!dateToInput;
+  const isFiltered = !!searchInput || !!statusInput || !!dateFromInput || !!dateToInput;
 
   if (query.isPending) {
     return (
@@ -451,10 +449,9 @@ export function StaffRequestsPage() {
         status={statusInput}
         onStatusChange={setStatusInput}
         statusOptions={statusOptions}
-        statusPlaceholder="All Statuses"
-        studentFilter={studentFilterInput}
-        onStudentFilterChange={setStudentFilterInput}
-        dateFrom={dateFromInput}
+         statusPlaceholder="All Statuses"
+         dateFrom={dateFromInput}
+
         onDateFromChange={setDateFromInput}
         dateTo={dateToInput}
         onDateToChange={setDateToInput}
