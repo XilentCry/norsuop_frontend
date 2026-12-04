@@ -19,6 +19,8 @@ export interface BatchLine {
   units: string;
   rate: string;
   amount: string;
+  /** True only after the user directly edits Amount. */
+  isAmountManual: boolean;
   reference_number: string;
   membership: BatchMembership;
   latin_honor: BatchLatinHonor;
@@ -39,11 +41,43 @@ export function emptyBatchLine(
     units: "",
     rate: "",
     amount: "",
+    isAmountManual: false,
     reference_number: "",
     membership: "",
     latin_honor: "",
     remarks: "",
   };
+}
+
+export function updateBatchLine(
+  line: BatchLine,
+  patch: Partial<BatchLine>,
+): BatchLine {
+  const next = { ...line, ...patch };
+
+  if (patch.entry_type && patch.entry_type !== "ar") {
+    next.membership = "";
+    next.latin_honor = "";
+  }
+
+  // Keep calculated amounts synchronized while preserving explicit overrides.
+  if (patch.amount !== undefined) {
+    next.isAmountManual = patch.amount !== "";
+  }
+
+  if (
+    (patch.units !== undefined || patch.rate !== undefined) &&
+    !next.isAmountManual
+  ) {
+    const units = parseFloat(next.units);
+    const rate = parseFloat(next.rate);
+    next.amount =
+      !Number.isNaN(units) && !Number.isNaN(rate) && units > 0
+        ? (units * rate).toFixed(2)
+        : "";
+  }
+
+  return next;
 }
 
 export function batchLineAmount(line: BatchLine): number {

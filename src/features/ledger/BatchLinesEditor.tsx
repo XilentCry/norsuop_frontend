@@ -12,6 +12,7 @@ import {
   latinHonorDiscount,
   emptyBatchLine,
   batchLineAmount,
+  updateBatchLine,
 } from "./batch-lines";
 
 const ENTRY_TYPES: Array<{
@@ -57,26 +58,7 @@ export function BatchLinesEditor({
       lines.map((line) => {
         if (line.id !== id) return line;
 
-        const next = { ...line, ...patch };
-
-        if (patch.entry_type && patch.entry_type !== "ar") {
-          next.membership = "";
-          next.latin_honor = "";
-        }
-
-        // Recompute the amount when units / rate change on a blank amount.
-        if (
-          (patch.units !== undefined || patch.rate !== undefined) &&
-          next.amount === ""
-        ) {
-          const units = parseFloat(next.units);
-          const rate = parseFloat(next.rate);
-          if (!Number.isNaN(units) && !Number.isNaN(rate) && units > 0) {
-            next.amount = (units * rate).toFixed(2);
-          }
-        }
-
-        return next;
+        return updateBatchLine(line, patch);
       }),
     );
   };

@@ -108,7 +108,6 @@ export type StaffFilters = {
   direction?: "asc" | "desc";
   date_from?: string;
   date_to?: string;
-  student_filter?: "student" | "non-student" | "";
 };
 
 export function getStaffRequests(filters: StaffFilters, signal?: AbortSignal) {
@@ -309,7 +308,7 @@ export type OrderOfPaymentImportBatch = {
 
 export type CreateOrderOfPaymentImportResponse = {
   message: string;
-  data: OrderOfPaymentImportBatch;
+  data: OrderOfPaymentImportResult;
 };
 
 export async function createOrderOfPaymentImport(
@@ -329,23 +328,7 @@ export async function createOrderOfPaymentImport(
   });
 }
 
-export function getOrderOfPaymentImport(batchId: string, signal?: AbortSignal) {
-  return api<{ message?: string; data: OrderOfPaymentImportBatch }>(
-    `/api/v1/staff/requests/imports/${encodeURIComponent(batchId)}`,
-    { signal },
-    15_000,
-  );
-}
-
-export function cancelOrderOfPaymentImport(batchId: string) {
-  return api<{ message?: string }>(
-    `/api/v1/staff/requests/imports/${encodeURIComponent(batchId)}/cancel`,
-    { method: "POST" },
-    15_000,
-  );
-}
-
-/** @deprecated Use createOrderOfPaymentImport; retained for non-batch clients. */
+/** @deprecated The historical synchronous endpoint returns its result directly. */
 export function importOrderOfPaymentCsv(
   cleanDataFile: File,
   responsesFile?: File,

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { format, isValid, parseISO } from "date-fns";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { CardTitle } from "@/components/ui/card";
 import {
@@ -25,6 +26,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Calendar } from "@/components/ui/calendar";
 import { cn } from "@/lib/utils";
 import {
   ChevronLeft,
@@ -36,6 +38,7 @@ import {
   Filter,
   ListFilter,
   RefreshCw,
+  CalendarIcon,
 } from "lucide-react";
 
 // ============ TYPE DEFINITIONS ============
@@ -116,8 +119,6 @@ export interface RequestTableProps<T extends { id: number | string }> {
   onReload?: () => void;
   reloadCooldown?: number;
   filterActions?: React.ReactNode;
-  studentFilter?: string;
-  onStudentFilterChange?: (value: string) => void;
 }
 
 export const STATUS_COLORS = {
@@ -164,6 +165,59 @@ const resolveStatusColor = (color?: string, statusValue?: string) => {
   }
   return (color && STATUS_COLORS[color as keyof typeof STATUS_COLORS]) || color || STATUS_COLORS.grey;
 };
+
+function parseDateValue(value: string): Date | undefined {
+  if (!value) return undefined;
+  const date = parseISO(value);
+  return isValid(date) ? date : undefined;
+}
+
+function formatDateValue(date: Date | undefined): string {
+  return date ? format(date, "yyyy-MM-dd") : "";
+}
+
+function DateFilter({
+  label,
+  value,
+  onChange,
+  min,
+  max,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  min?: Date;
+  max?: Date;
+}) {
+  const date = parseDateValue(value);
+
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <Button
+            type="button"
+            variant="outline"
+            className="h-10 min-w-0 flex-1 justify-start gap-2 rounded-lg font-normal"
+            aria-label={label}
+          />
+        }
+      >
+        <CalendarIcon className="size-4 shrink-0 text-muted-foreground" />
+        <span className={cn(!date && "text-muted-foreground")}>{date ? format(date, "MMM d, yyyy") : label}</span>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto p-0" align="start">
+        <Calendar
+          mode="single"
+          selected={date}
+          onSelect={(selected) => onChange(formatDateValue(selected))}
+          defaultMonth={date ?? min ?? max}
+          disabled={(day) => Boolean((min && day < min) || (max && day > max))}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 function rowSignature(row: unknown): string {
   try {
@@ -257,8 +311,6 @@ export default function RequestTable<T extends { id: number | string }>({
   onReload,
   reloadCooldown = 5000,
   filterActions,
-  studentFilter = "",
-  onStudentFilterChange,
 }: RequestTableProps<T>) {
   const [isNavigating, setIsNavigating] = React.useState(false);
   const [reloadCountdown, setReloadCountdown] = React.useState(0);
@@ -411,22 +463,6 @@ export default function RequestTable<T extends { id: number | string }>({
                 </div>
               </div>
 
-              <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-2">
-                <label className="text-xs font-medium text-muted-foreground">Sender Type</label>
-                <Select
-                  value={studentFilter}
-                  onValueChange={(value) => onStudentFilterChange?.(value ?? "")}
-                >
-                  <SelectTrigger className="h-10! w-full rounded-lg border-input bg-background shadow-sm transition-colors hover:bg-muted focus:ring-2 focus:ring-ring/20">
-                    <SelectValue placeholder="All" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="">All</SelectItem>
-                    <SelectItem value="student">Students</SelectItem>
-                    <SelectItem value="non-student">Others</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
 
               <div className="flex min-w-0 flex-col gap-1.5 lg:col-span-2">
                 <label className="text-xs font-medium text-muted-foreground">Status</label>
@@ -438,25 +474,21 @@ export default function RequestTable<T extends { id: number | string }>({
                 />
               </div>
 
-              <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-2">
+              <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2 lg:col-span-3">
                 <label className="text-xs font-medium text-muted-foreground">Date Range</label>
-                <div className="flex h-10 min-w-0 items-center overflow-hidden rounded-lg border border-input bg-transparent focus-within:ring-2 focus-within:ring-ring/50">
-                  <input
-                    id="rt-date-from"
-                    type="date"
+                <div className="flex min-w-0 items-center gap-2">
+                  <DateFilter
+                    label="From date"
                     value={dateFrom}
-                    onChange={(e) => onDateFromChange(e.target.value)}
-                    aria-label="Date from"
-                    className="h-full min-w-0 flex-1 border-0 bg-transparent px-2 text-sm text-foreground outline-none color-scheme:light dark:scheme:dark sm:px-3"
+                    onChange={onDateFromChange}
+                    max={parseDateValue(dateTo)}
                   />
-                  <span className="shrink-0 px-1 text-xs font-medium text-muted-foreground">to</span>
-                  <input
-                    id="rt-date-to"
-                    type="date"
+                  <span className="shrink-0 text-xs font-medium text-muted-foreground"></span>
+                  <DateFilter
+                    label="To date"
                     value={dateTo}
-                    onChange={(e) => onDateToChange(e.target.value)}
-                    aria-label="Date to"
-                    className="h-full min-w-0 flex-1 border-0 bg-transparent px-2 text-sm text-foreground outline-none color-scheme:light dark:scheme:dark sm:px-3"
+                    onChange={onDateToChange}
+                    min={parseDateValue(dateFrom)}
                   />
                 </div>
               </div>
