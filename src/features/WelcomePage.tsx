@@ -54,7 +54,6 @@ function dashboardPath(role?: string) {
 export function WelcomePage() {
   const [selectedProcess, setSelectedProcess] = useState<ProcessType>("assessment");
   const [showTeam, setShowTeam] = useState(false);
-  const [isExiting, setIsExiting] = useState(false);
   const userQuery = useCurrentUser();
   const user = userQuery.data?.data;
   const process = processes[selectedProcess];
