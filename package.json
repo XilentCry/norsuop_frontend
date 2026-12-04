@@ -2,7 +2,7 @@
   "name": "frontend",
   "private": true,
   "version": "0.0.0",
-  "packageManager": "pnpm@12.23.0",
+  "packageManager": "pnpm@10.28.0",
   "type": "module",
   "overrides": {
     "cross-spawn@<7.1.0": ">=7.1.0",
