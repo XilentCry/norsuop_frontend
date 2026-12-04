@@ -1,4 +1,4 @@
-import { api } from "../../../api/client";
+import { ApiError, api } from "../../../api/client";
 
 export type Option = {
   id: number;
@@ -25,8 +25,37 @@ export type OpSubmission = {
   data: { reference_number: string; access_token: string };
 };
 
-export function getOpOptions(signal?: AbortSignal) {
-  return api<OpOptions>("/api/v1/public/opform/options", { signal });
+function isOption(value: unknown): value is Option {
+  return Boolean(value && typeof value === "object" && "id" in value);
+}
+
+function parseOpOptions(payload: unknown): OpOptions {
+  const data = payload && typeof payload === "object" && "data" in payload
+    ? (payload as { data?: unknown }).data
+    : undefined;
+  const keys = [
+    "memberships",
+    "paymentOptions",
+    "courses",
+    "academicTerms",
+    "collegeOffices",
+    "positionDesignations",
+  ] as const;
+  const optionData = data as Record<string, unknown> | undefined;
+  if (!optionData || keys.some((key) => !Array.isArray(optionData[key]))) {
+    throw new ApiError(502, {
+      message: "The public order-of-payment options response is invalid.",
+    });
+  }
+  return {
+    data: Object.fromEntries(
+      keys.map((key) => [key, (optionData[key] as unknown[]).filter(isOption)]),
+    ) as OpOptions["data"],
+  };
+}
+
+export async function getOpOptions(signal?: AbortSignal) {
+  return parseOpOptions(await api<unknown>("/api/v1/public/opform/options", { signal }));
 }
 
 export function submitOpForm(

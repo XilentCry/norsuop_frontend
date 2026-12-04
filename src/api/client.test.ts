@@ -28,6 +28,19 @@ describe("api client", () => {
     );
   });
 
+  it("rejects successful HTML responses instead of returning them as API data", async () => {
+    vi.mocked(fetch).mockResolvedValue(
+      new Response("<!doctype html><html><body>SPA</body></html>", {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      }),
+    );
+    await expect(api("/api/v1/public/opform/options")).rejects.toMatchObject({
+      status: 200,
+      message: expect.stringContaining("unexpected response"),
+    });
+  });
+
   it("downloads binary responses with credentials", async () => {
     const blob = new Blob(["xlsx"]);
     vi.mocked(fetch).mockResolvedValue(

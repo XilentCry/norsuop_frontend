@@ -1,10 +1,21 @@
 import { describe, expect, it, vi } from "vitest";
-import { submitOpForm } from "./api";
+import { getOpOptions, submitOpForm } from "./api";
 import { api } from "../../../api/client";
 
-vi.mock("../../../api/client", () => ({ api: vi.fn() }));
+vi.mock("../../../api/client", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../../api/client")>()),
+  api: vi.fn(),
+}));
 
 describe("public OP API", () => {
+  it("rejects an invalid options envelope", async () => {
+    vi.mocked(api).mockResolvedValue({ data: { positionDesignations: [] } });
+    await expect(getOpOptions()).rejects.toMatchObject({
+      status: 502,
+      message: "The public order-of-payment options response is invalid.",
+    });
+  });
+
   it("builds multipart submissions", async () => {
     vi.mocked(api).mockResolvedValue({
       data: { reference_number: "OP-1", access_token: "token" },

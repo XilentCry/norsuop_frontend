@@ -17,6 +17,13 @@ export class ApiError extends Error {
   }
 }
 
+function protocolError(response: Response, path: string): ApiError {
+  const contentType = response.headers.get("content-type") ?? "unknown";
+  return new ApiError(response.status, {
+    message: `The API returned an unexpected response for ${path} (HTTP ${response.status}, ${contentType}).`,
+  });
+}
+
 function configuredApiBaseUrl(): string {
   const configured = (import.meta.env.VITE_API_URL ?? "").trim().replace(/\/$/, "");
 
@@ -163,10 +170,10 @@ export async function api<T>(
   if (response.status === 204) return undefined as T;
   if (!response.ok) return parseError(response);
   const contentType = response.headers.get("content-type") ?? "";
-  const payload = contentType.includes("application/json")
-    ? await response.json()
-    : await response.text();
-  return payload as T;
+  if (!contentType.toLowerCase().includes("application/json")) {
+    throw protocolError(response, path);
+  }
+  return (await response.json()) as T;
 }
 
 export async function binary(

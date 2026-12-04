@@ -33,14 +33,15 @@ import { PrintSelectPage } from "./features/ledger/PrintSelectPage";
 import { ProtectedRoute } from "./routes/ProtectedRoute";
 import { RoleRoute } from "./routes/RoleRoute";
 import { NotFoundPage } from "./routes/NotFoundPage";
+import { RouteErrorPage } from "./routes/RouteErrorPage";
 import { AppShellLayout } from "./layouts/AppShellLayout";
 
 export const router = createBrowserRouter([
-  { path: "/", element: <WelcomePage /> },
+  { path: "/", element: <WelcomePage />, errorElement: <RouteErrorPage /> },
   { path: "/privacy-policy", element: <PrivacyPolicyPage /> },
   { path: "/privacy-policy/", element: <PrivacyPolicyPage /> },
   { path: "/login", element: <LoginForm /> },
-  { path: "/opform", element: <OpFormPage /> },
+  { path: "/opform", element: <OpFormPage />, errorElement: <RouteErrorPage /> },
   { path: "/public/opform", element: <Navigate to="/opform" replace /> },
   { path: "/opform/result", element: <OpFormSuccessPage /> },
   { path: "/public/success/:reference", element: <OpFormSuccessPage /> },
@@ -50,6 +51,7 @@ export const router = createBrowserRouter([
   { path: "/assessmentform/success", element: <AssessmentSuccessPage /> },
   {
     element: <ProtectedRoute />,
+    errorElement: <RouteErrorPage />,
     children: [
       {
         element: <AppShellLayout />,
