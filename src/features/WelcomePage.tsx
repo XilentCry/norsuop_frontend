@@ -3,7 +3,10 @@ import { Link } from "react-router";
 import {
   ArrowUpRight,
   ClipboardList,
+  Code,
   Database,
+  Eye,
+  EyeOff,
   FileCheck2,
   FileText,
   LayoutDashboard,
@@ -11,9 +14,10 @@ import {
   Mail,
   MapPin,
   Send,
-  User,
   UserRoundCog,
 } from "lucide-react";
+import { DeveloperCard, developers } from "@/components/ui/developer-card";
+import { cn } from "@/lib/utils";
 import { useCurrentUser } from "./auth/queries";
 
 type ProcessType = "payment" | "assessment";
@@ -50,6 +54,7 @@ function dashboardPath(role?: string) {
 export function WelcomePage() {
   const [selectedProcess, setSelectedProcess] = useState<ProcessType>("assessment");
   const [showTeam, setShowTeam] = useState(false);
+  const [isExiting, setIsExiting] = useState(false);
   const userQuery = useCurrentUser();
   const user = userQuery.data?.data;
   const process = processes[selectedProcess];
@@ -275,34 +280,112 @@ export function WelcomePage() {
         </div>
       </section>
 
-      <section className="bg-white py-12 text-[#10233f] sm:py-14">
-        <div className="mx-auto grid max-w-360 items-center gap-8 px-5 sm:px-8 lg:grid-cols-[1fr_auto] lg:gap-16">
-          <div className="max-w-3xl">
-            <h2 className="text-2xl font-bold sm:text-3xl">About the Team</h2>
-            <p className="mt-4 leading-7 text-slate-600">
-              This system was designed and developed by NORSU student interns in
-              collaboration with the Accounting Office.
+      {/* Replace the entire "Meet the Developers" <section> in WelcomePage with this. */}
+      <section className="relative isolate overflow-hidden bg-gradient-to-b from-white to-[#EEF5FF] pt-16 pb-12 text-[#102B50]">
+        {/* ───────── Programmer x NORSU background (decorative only) ───────── */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 select-none">
+          {/* 1. Campus building, fading out toward the left */}
+          <img
+            src="/images/norsu-campus.jpg.webp"
+            alt=""
+            className="absolute inset-y-0 right-0 h-full w-full object-cover object-center opacity-30 lg:w-3/5"
+            style={{
+              WebkitMaskImage: "linear-gradient(to left, black 10%, transparent 90%)",
+              maskImage: "linear-gradient(to left, black 10%, transparent 90%)",
+            }}
+          />
+
+          {/* 2. Blueprint dot grid, fading out at the edges */}
+          <div
+            className="absolute inset-0 opacity-[0.16]"
+            style={{
+              backgroundImage: "radial-gradient(#0755A4 1px, transparent 1px)",
+              backgroundSize: "24px 24px",
+              WebkitMaskImage:
+                "radial-gradient(ellipse at center, black 30%, transparent 85%)",
+              maskImage:
+                "radial-gradient(ellipse at center, black 30%, transparent 85%)",
+            }}
+          />
+
+          {/* 3. Soft blue glows */}
+          <div className="absolute -top-40 -left-10 size-96 rounded-full bg-[#0755A4]/20 blur-[100px]" />
+          <div className="absolute -right-10 -bottom-40 size-96 rounded-full bg-[#0755A4]/15 blur-[100px]" />
+
+          {/* 4. Faint code snippets from the real stack */}
+          <pre className="absolute right-10 bottom-14 hidden font-mono text-sm leading-6 text-[#0755A4]/25 xl:block">
+            {`const [showTeam, setShowTeam] =
+  useState(false);`}
+          </pre>
+        </div>
+
+        <div className="relative mx-auto max-w-360 px-5 sm:px-8">
+          <div className="text-center">
+            <div className="mb-5 flex items-center justify-center gap-4">
+              <div className="h-px w-36 bg-[#0755A4]/70" />
+              <Code className="size-6 text-[#0755A4]" />
+              <div className="h-px w-36 bg-[#0755A4]/70" />
+            </div>
+            <h2 className="text-4xl font-extrabold tracking-tight text-[#102B50] sm:text-5xl">
+              Meet the <span className="text-[#0755A4]">Developers</span>
+            </h2>
+            <p className="mt-3 text-lg text-[#3F5370] sm:text-xl">
+              The people behind the development of the NORSU Order of Payment System.
             </p>
+          </div>
+
+          <div className="mt-8 flex justify-center">
             <button
               type="button"
-              onClick={() => setShowTeam((visible) => !visible)}
-              className="mt-5 rounded-lg bg-[#064b9b] px-5 py-2.5 font-semibold text-white"
+              aria-expanded={showTeam}
+              aria-controls="developers-panel"
+              onClick={() => setShowTeam((open) => !open)}
+              className="inline-flex items-center gap-2 rounded-lg bg-[#0755A4] px-5 py-2.5 font-semibold text-white shadow-md transition-all duration-300 hover:bg-[#064b9b] hover:shadow-lg"
             >
-              {showTeam ? "Hide team" : "Meet the team"}
+              {showTeam ? (
+                <>
+                  <EyeOff className="size-5" />
+                  Hide Developers
+                </>
+              ) : (
+                <>
+                  <Eye className="size-5" />
+                  Show Developers
+                </>
+              )}
             </button>
-            {showTeam && (
-              <p className="mt-6 border-t border-slate-200 pt-5 leading-7 text-slate-600">
-                Student interns contributed to the system's interface,
-                workflows, ledger tools, testing, and continued improvement with
-                guidance from the Accounting Office.
-              </p>
-            )}
           </div>
-          <span className="flex size-28 items-center justify-center justify-self-start rounded-full bg-[#eaf3ff] text-[#0d51b5] sm:size-32 lg:justify-self-end">
-            <User aria-hidden="true" className="size-14 text-[#0d51b5]! sm:size-16" />
-          </span>
+
+          <div
+            id="developers-panel"
+            aria-hidden={!showTeam}
+            className={cn(
+              "grid transition-[grid-template-rows,visibility] duration-500 ease-in-out motion-reduce:transition-none",
+              showTeam ? "visible grid-rows-[1fr]" : "invisible grid-rows-[0fr]"
+            )}
+          >
+            <div className="-mx-4 min-h-0 overflow-hidden px-4">
+              <div className="grid grid-cols-1 gap-6 pt-8 pb-10 sm:grid-cols-2 xl:grid-cols-4">
+                {developers.map((dev, i) => (
+                  <div
+                    key={dev.name}
+                    className={cn(
+                      "transition-all duration-500 ease-out motion-reduce:transition-none",
+                      showTeam
+                        ? "translate-y-0 opacity-100"
+                        : "translate-y-6 opacity-0"
+                    )}
+                    style={{ transitionDelay: showTeam ? `${250 + i * 90}ms` : "0ms" }}
+                  >
+                    <DeveloperCard {...dev} />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       </section>
+
       <footer className="border-t border-white/10 bg-[#061b36] px-5 py-9 text-sm text-blue-200 sm:px-8">
         <div className="mx-auto flex max-w-360 flex-col justify-between gap-8 sm:flex-row sm:items-center">
           <div className="flex items-center gap-4">
@@ -317,16 +400,16 @@ export function WelcomePage() {
               <span className="block">Our Future</span>
             </p>
           </div>
-           <div className="space-y-2 sm:text-right">
-             <p>Negros Oriental State University · Accounting Office</p>
-             <p>Main Campus</p>
-             <Link
-               to="/privacy-policy"
-               className="inline-block rounded-md text-blue-100 underline underline-offset-4 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
-             >
-               Privacy Policy
-             </Link>
-           </div>
+          <div className="space-y-2 sm:text-right">
+            <p>Negros Oriental State University · Accounting Office</p>
+            <p>Main Campus</p>
+            <Link
+              to="/privacy-policy"
+              className="inline-block rounded-md text-blue-100 underline underline-offset-4 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-300"
+            >
+              Privacy Policy
+            </Link>
+          </div>
         </div>
       </footer>
     </div>
