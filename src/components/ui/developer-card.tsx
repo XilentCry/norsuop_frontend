@@ -30,8 +30,10 @@ interface DeveloperCardProps {
   qrImage?: string;
 }
 
+// Both faces share ONE grid cell, so the card is as tall as its tallest face
+// and grows automatically if a name or role wraps on a narrower screen.
 const face =
-  "absolute inset-0 overflow-hidden rounded-3xl [backface-visibility:hidden] [-webkit-backface-visibility:hidden]";
+  "overflow-hidden rounded-3xl [grid-area:1/1] [backface-visibility:hidden] [-webkit-backface-visibility:hidden]";
 
 export function DeveloperCard({
   name,
@@ -50,7 +52,7 @@ export function DeveloperCard({
 
   return (
     <div
-      className="relative h-[470px] w-full [perspective:1200px]"
+      className="relative h-full w-full [perspective:1200px]"
       // mouse: flips on hover. touch/pen: flips on tap.
       onPointerDown={(e) => {
         pointer.current = e.pointerType;
@@ -67,7 +69,7 @@ export function DeveloperCard({
     >
       <div
         className={cn(
-          "relative size-full transition-transform duration-700 ease-[cubic-bezier(0.4,0.2,0.2,1)]",
+          "grid h-full min-h-[470px] transition-transform duration-700 ease-[cubic-bezier(0.4,0.2,0.2,1)]",
           "[transform-style:preserve-3d] motion-reduce:transition-none",
           flipped && "[transform:rotateY(180deg)]"
         )}
@@ -77,12 +79,12 @@ export function DeveloperCard({
           aria-hidden={flipped}
           className={cn(
             face,
-            "border border-[#0755A4]/15 bg-white",
+            "flex flex-col border border-[#0755A4]/15 bg-white",
             "shadow-[0_10px_30px_-12px_rgba(7,85,164,0.35)]"
           )}
         >
           {/* Navy header: dot grid, gold edge, lanyard slot */}
-          <div className="absolute inset-x-0 top-0 h-[150px] border-b-4 border-[#E8B63A] bg-[#0B2E5C] [background-image:radial-gradient(rgba(255,255,255,0.12)_1px,transparent_1px)] [background-size:14px_14px]">
+          <div className="relative h-[150px] shrink-0 border-b-4 border-[#E8B63A] bg-[#0B2E5C] [background-image:radial-gradient(rgba(255,255,255,0.12)_1px,transparent_1px)] [background-size:14px_14px]">
             <span
               aria-hidden="true"
               className="absolute top-2 left-1/2 h-1.5 w-12 -translate-x-1/2 rounded-full bg-white/25"
@@ -117,15 +119,17 @@ export function DeveloperCard({
             </div>
           </div>
 
-          {/* Portrait overlaps the header edge */}
-          <img
-            src={image}
-            alt={name}
-            className="absolute top-[84px] left-1/2 size-[132px] -translate-x-1/2 rounded-full border-4 border-white object-cover object-top shadow-[0_8px_24px_rgba(6,37,77,0.25)] ring-4 ring-[#E8B63A]"
-          />
+          {/* Portrait overlaps the header edge (pulled up with a negative margin) */}
+          <div className="relative z-10 -mt-[66px] flex shrink-0 justify-center">
+            <img
+              src={image}
+              alt={name}
+              className="size-[132px] rounded-full border-4 border-white object-cover object-top shadow-[0_8px_24px_rgba(6,37,77,0.25)] ring-4 ring-[#E8B63A]"
+            />
+          </div>
 
-          {/* Name + role, centered under the portrait */}
-          <div className="absolute inset-x-0 top-[232px] px-5 text-center">
+          {/* Name + role: in normal flow, so they can wrap without overlapping anything */}
+          <div className="mt-4 shrink-0 px-5 text-center">
             <h3 className="text-xl font-bold tracking-tight text-[#0B2E5C]">
               {name}
             </h3>
@@ -135,9 +139,9 @@ export function DeveloperCard({
             </p>
           </div>
 
-          {/* Contact: big QR centered, email underneath */}
+          {/* Contact: always sits BELOW the text; mt-auto pushes it to the bottom when there's spare room */}
           {(email || phone || qrImage) && (
-            <div className="absolute inset-x-5 bottom-9 flex flex-col items-center gap-2">
+            <div className="mt-auto flex flex-col items-center gap-2 px-5 pt-5">
               {qrImage && (
                 <img
                   src={qrImage}
@@ -161,7 +165,7 @@ export function DeveloperCard({
               )}
             </div>
           )}
-          <p className="absolute inset-x-0 bottom-3 text-center text-[11px] text-[#6B7F99]">
+          <p className="shrink-0 pt-2 pb-3 text-center text-[11px] text-[#6B7F99]">
             Hover or tap to flip
           </p>
         </div>
@@ -236,7 +240,6 @@ const socialLinks = (github = "#"): SocialLink[] => [
   { label: "GitHub", url: github },
 ];
 
-// TODO: fill in each developer's email, mobile number, and QR image
 export const developers = [
   {
     name: "Joone Kurt Panday",

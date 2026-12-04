@@ -280,13 +280,12 @@ export function WelcomePage() {
         </div>
       </section>
 
-      {/* Replace the entire "Meet the Developers" <section> in WelcomePage with this. */}
       <section className="relative isolate overflow-hidden bg-gradient-to-b from-white to-[#EEF5FF] pt-16 pb-12 text-[#102B50]">
         {/* ───────── Programmer x NORSU background (decorative only) ───────── */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 select-none">
           {/* 1. Campus building, fading out toward the left */}
           <img
-            src="/images/norsu-campus.jpg.webp"
+            src="/images/norsumc1.jpg"
             alt=""
             className="absolute inset-y-0 right-0 h-full w-full object-cover object-center opacity-30 lg:w-3/5"
             style={{
@@ -312,11 +311,6 @@ export function WelcomePage() {
           <div className="absolute -top-40 -left-10 size-96 rounded-full bg-[#0755A4]/20 blur-[100px]" />
           <div className="absolute -right-10 -bottom-40 size-96 rounded-full bg-[#0755A4]/15 blur-[100px]" />
 
-          {/* 4. Faint code snippets from the real stack */}
-          <pre className="absolute right-10 bottom-14 hidden font-mono text-sm leading-6 text-[#0755A4]/25 xl:block">
-            {`const [showTeam, setShowTeam] =
-  useState(false);`}
-          </pre>
         </div>
 
         <div className="relative mx-auto max-w-360 px-5 sm:px-8">
@@ -370,7 +364,7 @@ export function WelcomePage() {
                   <div
                     key={dev.name}
                     className={cn(
-                      "transition-all duration-500 ease-out motion-reduce:transition-none",
+                      "h-full transition-all duration-500 ease-out motion-reduce:transition-none",
                       showTeam
                         ? "translate-y-0 opacity-100"
                         : "translate-y-6 opacity-0"
@@ -385,6 +379,7 @@ export function WelcomePage() {
           </div>
         </div>
       </section>
+
 
       <footer className="border-t border-white/10 bg-[#061b36] px-5 py-9 text-sm text-blue-200 sm:px-8">
         <div className="mx-auto flex max-w-360 flex-col justify-between gap-8 sm:flex-row sm:items-center">
